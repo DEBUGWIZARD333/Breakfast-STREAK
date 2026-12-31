@@ -1,0 +1,135 @@
+import 'package:hive_ce/hive.dart';
+
+import '../models/achievement.dart';
+import '../models/daily_breakfast_record.dart';
+import '../models/journal_entry.dart';
+import '../models/user_preferences.dart';
+
+class DailyBreakfastRecordAdapter extends TypeAdapter<DailyBreakfastRecord> {
+  @override
+  final int typeId = 0;
+
+  @override
+  DailyBreakfastRecord read(BinaryReader reader) {
+    final fields = <int, dynamic>{
+      for (var index = 0, count = reader.readByte(); index < count; index++)
+        reader.readByte(): reader.read(),
+    };
+    return DailyBreakfastRecord(
+      dateKey: fields[0] as String,
+      completed: fields[1] as bool,
+      updatedAt: DateTime.parse(fields[2] as String),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, DailyBreakfastRecord record) {
+    writer
+      ..writeByte(3)
+      ..writeByte(0)
+      ..write(record.dateKey)
+      ..writeByte(1)
+      ..write(record.completed)
+      ..writeByte(2)
+      ..write(record.updatedAt.toIso8601String());
+  }
+}
+
+class JournalEntryAdapter extends TypeAdapter<JournalEntry> {
+  @override
+  final int typeId = 1;
+
+  @override
+  JournalEntry read(BinaryReader reader) {
+    final fields = <int, dynamic>{
+      for (var index = 0, count = reader.readByte(); index < count; index++)
+        reader.readByte(): reader.read(),
+    };
+    return JournalEntry(
+      id: fields[0] as String,
+      dateKey: fields[1] as String,
+      text: fields[2] as String,
+      createdAt: DateTime.parse(fields[3] as String),
+      updatedAt: DateTime.parse(fields[4] as String),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, JournalEntry entry) {
+    writer
+      ..writeByte(5)
+      ..writeByte(0)
+      ..write(entry.id)
+      ..writeByte(1)
+      ..write(entry.dateKey)
+      ..writeByte(2)
+      ..write(entry.text)
+      ..writeByte(3)
+      ..write(entry.createdAt.toIso8601String())
+      ..writeByte(4)
+      ..write(entry.updatedAt.toIso8601String());
+  }
+}
+
+class UserPreferencesAdapter extends TypeAdapter<UserPreferences> {
+  @override
+  final int typeId = 2;
+
+  @override
+  UserPreferences read(BinaryReader reader) {
+    final fields = <int, dynamic>{
+      for (var index = 0, count = reader.readByte(); index < count; index++)
+        reader.readByte(): reader.read(),
+    };
+    return UserPreferences(
+      breakfastReminderEnabled: fields[0] as bool? ?? false,
+      reminderHour: fields[1] as int? ?? 8,
+      reminderMinute: fields[2] as int? ?? 0,
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, UserPreferences preferences) {
+    writer
+      ..writeByte(3)
+      ..writeByte(0)
+      ..write(preferences.breakfastReminderEnabled)
+      ..writeByte(1)
+      ..write(preferences.reminderHour)
+      ..writeByte(2)
+      ..write(preferences.reminderMinute);
+  }
+}
+
+class AchievementAdapter extends TypeAdapter<Achievement> {
+  @override
+  final int typeId = 3;
+
+  @override
+  Achievement read(BinaryReader reader) {
+    final fields = <int, dynamic>{
+      for (var index = 0, count = reader.readByte(); index < count; index++)
+        reader.readByte(): reader.read(),
+    };
+    return Achievement(
+      id: fields[0] as String,
+      title: fields[1] as String,
+      description: fields[2] as String,
+      unlockedAt: DateTime.parse(fields[3] as String),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, Achievement achievement) {
+    writer
+      ..writeByte(4)
+      ..writeByte(0)
+      ..write(achievement.id)
+      ..writeByte(1)
+      ..write(achievement.title)
+      ..writeByte(2)
+      ..write(achievement.description)
+      ..writeByte(3)
+      ..write(achievement.unlockedAt.toIso8601String());
+  }
+}

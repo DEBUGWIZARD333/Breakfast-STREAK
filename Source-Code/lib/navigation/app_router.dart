@@ -7,10 +7,16 @@ import '../screens/journal_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/tips_screen.dart';
 import '../services/breakfast_habit_service.dart';
+import '../storage/app_repositories.dart';
 import 'app_navigation_shell.dart';
 import 'app_route_names.dart';
 
-GoRouter createAppRouter(BreakfastHabitService service) {
+GoRouter createAppRouter(AppRepositories repositories) {
+  final service = BreakfastHabitService(
+    dailyBreakfast: repositories.dailyBreakfast,
+    achievements: repositories.achievements,
+  );
+
   return GoRouter(
     initialLocation: '/home',
     routes: [
@@ -29,7 +35,8 @@ GoRouter createAppRouter(BreakfastHabitService service) {
                   GoRoute(
                     path: 'journal',
                     name: AppRouteNames.journal,
-                    builder: (context, state) => const JournalScreen(),
+                    builder: (context, state) =>
+                        JournalScreen(repository: repositories.journal),
                   ),
                   GoRoute(
                     path: 'tips',
@@ -54,7 +61,10 @@ GoRouter createAppRouter(BreakfastHabitService service) {
               GoRoute(
                 path: '/insights',
                 name: AppRouteNames.insights,
-                builder: (context, state) => InsightsScreen(service: service),
+                builder: (context, state) => InsightsScreen(
+                  service: service,
+                  achievements: repositories.achievements,
+                ),
               ),
             ],
           ),
@@ -63,7 +73,8 @@ GoRouter createAppRouter(BreakfastHabitService service) {
               GoRoute(
                 path: '/settings',
                 name: AppRouteNames.settings,
-                builder: (context, state) => const SettingsScreen(),
+                builder: (context, state) =>
+                    SettingsScreen(repository: repositories.preferences),
               ),
             ],
           ),

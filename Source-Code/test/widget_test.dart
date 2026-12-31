@@ -1,25 +1,45 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:breakfast_habit_streak/app.dart';
-import 'package:breakfast_habit_streak/services/breakfast_habit_service.dart';
-import 'package:breakfast_habit_streak/storage/breakfast_habit_storage.dart';
+import 'package:breakfast_habit_streak/models/achievement.dart';
+import 'package:breakfast_habit_streak/models/daily_breakfast_record.dart';
+import 'package:breakfast_habit_streak/models/journal_entry.dart';
+import 'package:breakfast_habit_streak/models/user_preferences.dart';
+import 'package:breakfast_habit_streak/storage/app_repositories.dart';
+import 'package:breakfast_habit_streak/storage/hive_storage_service.dart';
+import 'package:breakfast_habit_streak/storage/legacy_breakfast_migrator.dart';
+import 'package:breakfast_habit_streak/utils/date_utils.dart';
 
 void main() {
-  setUp(() {
+  late Directory directory;
+  late HiveStorageService storage;
+  late AppRepositories repositories;
+
+  setUp(() async {
+    directory = await Directory.systemTemp.createTemp('breakfast_habit_test_');
+    storage = HiveStorageService(directory: directory.path);
+    repositories = await AppRepositories.open(storage);
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Home screen allows a breakfast check-in', (tester) async {
+  tearDown(() async {
+    await repositories.close();
+    await directory.delete(recursive: true);
+  });
+
+  testWidgets('Home screen saves breakfast check-ins and achievements', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final preferences = await SharedPreferences.getInstance();
-    final service = BreakfastHabitService(BreakfastHabitStorage(preferences));
-    await tester.pumpWidget(BreakfastHabitApp(service: service));
+    await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
     await tester.pumpAndSettle();
 
     expect(find.text('Breakfast\nHabit Streak'), findsOneWidget);
@@ -30,9 +50,17 @@ void main() {
     await tester.tap(find.text('I had breakfast'));
     await tester.pumpAndSettle();
 
+    final todayKey = dateKey(DateTime.now());
     expect(find.text('1 day'), findsOneWidget);
     expect(find.text('Breakfast checked off!'), findsOneWidget);
-    expect((await service.load()).isCompletedOn(DateTime.now()), isTrue);
+    expect(
+      (await repositories.dailyBreakfast.getByDate(todayKey))?.completed,
+      isTrue,
+    );
+    expect(
+      (await repositories.achievements.getAll()).single.id,
+      'first_breakfast',
+    );
   });
 
   testWidgets('Main tabs and secondary routes use the persistent shell', (
@@ -43,9 +71,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final preferences = await SharedPreferences.getInstance();
-    final service = BreakfastHabitService(BreakfastHabitStorage(preferences));
-    await tester.pumpWidget(BreakfastHabitApp(service: service));
+    await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Calendar'));
@@ -89,4 +115,80 @@ void main() {
       findsOneWidget,
     );
   });
+
+  test(
+    'Records, journal, preferences, and achievements survive restart',
+    () async {
+      final savedAt = DateTime.utc(2026, 12, 31, 7);
+      await repositories.dailyBreakfast.save(
+        DailyBreakfastRecord(
+          dateKey: '2026-12-31',
+          completed: true,
+          updatedAt: savedAt,
+        ),
+      );
+      await repositories.journal.save(
+        JournalEntry(
+          id: 'entry-1',
+          dateKey: '2026-12-31',
+          text: 'Oatmeal and berries.',
+          createdAt: savedAt,
+          updatedAt: savedAt,
+        ),
+      );
+      await repositories.preferences.save(
+        const UserPreferences(
+          breakfastReminderEnabled: true,
+          reminderHour: 7,
+          reminderMinute: 30,
+        ),
+      );
+      await repositories.achievements.unlock(
+        Achievement(
+          id: 'first_breakfast',
+          title: 'First breakfast',
+          description: 'Logged your first breakfast.',
+          unlockedAt: savedAt,
+        ),
+      );
+
+      await repositories.close();
+      storage = HiveStorageService(directory: directory.path);
+      repositories = await AppRepositories.open(storage);
+
+      expect(
+        (await repositories.dailyBreakfast.getByDate('2026-12-31'))?.updatedAt,
+        savedAt,
+      );
+      expect((await repositories.journal.getById('entry-1'))?.text, isNotNull);
+      expect(
+        (await repositories.preferences.load()).breakfastReminderEnabled,
+        isTrue,
+      );
+      expect(
+        (await repositories.achievements.getById('first_breakfast'))?.title,
+        'First breakfast',
+      );
+    },
+  );
+
+  test(
+    'Legacy check-ins are migrated from preferences into Hive once',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'breakfast_completed_dates': ['2026-12-30'],
+      });
+      final preferences = await SharedPreferences.getInstance();
+      await LegacyBreakfastMigrator(
+        preferences: preferences,
+        records: repositories.dailyBreakfast,
+      ).migrate();
+
+      expect(
+        (await repositories.dailyBreakfast.getByDate('2026-12-30'))?.completed,
+        isTrue,
+      );
+      expect(preferences.containsKey('breakfast_completed_dates'), isFalse);
+    },
+  );
 }

@@ -2,12 +2,17 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
-import 'storage/breakfast_habit_storage.dart';
-import 'services/breakfast_habit_service.dart';
+import 'storage/app_repositories.dart';
+import 'storage/hive_storage_service.dart';
+import 'storage/legacy_breakfast_migrator.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final repositories = await AppRepositories.open(HiveStorageService());
   final preferences = await SharedPreferences.getInstance();
-  final service = BreakfastHabitService(BreakfastHabitStorage(preferences));
-  runApp(BreakfastHabitApp(service: service));
+  await LegacyBreakfastMigrator(
+    preferences: preferences,
+    records: repositories.dailyBreakfast,
+  ).migrate();
+  runApp(BreakfastHabitApp(repositories: repositories));
 }

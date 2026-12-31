@@ -20,9 +20,11 @@ macOS and Xcode.
 lib/
 ├── core/       # App theme and shared setup
 ├── models/     # Breakfast habit data
+├── navigation/ # GoRouter routes and persistent tab shell
+├── repositories/ # Offline data interfaces and Hive implementations
 ├── screens/    # App screens
 ├── services/   # Habit operations
-├── storage/    # Local persistence
+├── storage/    # Hive adapters and storage service abstraction
 ├── utils/      # Date helpers
 └── widgets/    # Reusable UI components
 ```
@@ -30,6 +32,9 @@ lib/
 The shared Material 3 palette, typography, spacing, radii, shadows, and icon
 sizes live in `lib/core/design_tokens.dart`. `lib/core/app_theme.dart` applies
 them to the theme; reusable cards, buttons, and text fields live in `lib/widgets/`.
+Breakfast records, journal entries, preferences, and achievements use Hive CE
+and remain on-device for offline use. Existing check-ins are migrated from the
+previous SharedPreferences store on first launch.
 
 ## Checks
 
