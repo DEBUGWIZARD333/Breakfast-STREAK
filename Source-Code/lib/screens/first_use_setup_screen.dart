@@ -5,6 +5,7 @@ import '../core/design_tokens.dart';
 import '../models/user_preferences.dart';
 import '../navigation/app_route_names.dart';
 import '../repositories/preferences_repository.dart';
+import '../services/reminder_notification_service.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_text_field.dart';
@@ -57,6 +58,10 @@ class _FirstUseSetupScreenState extends State<FirstUseSetupScreen> {
               hasCompletedSetup: true,
             );
       await widget.repository.save(updated);
+      if (updated.breakfastReminderEnabled) {
+        await ReminderNotificationService.instance.requestPermissions();
+      }
+      await ReminderNotificationService.instance.syncWithPreferences(updated);
       if (!mounted) return;
       context.goNamed(AppRouteNames.home);
     } on Exception catch (error) {

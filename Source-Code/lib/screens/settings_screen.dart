@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/design_tokens.dart';
 import '../models/user_preferences.dart';
 import '../repositories/preferences_repository.dart';
+import '../services/reminder_notification_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_page.dart';
 import '../widgets/app_text_field.dart';
@@ -31,6 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _savePreferences(UserPreferences updated) async {
     try {
       await widget.repository.save(updated);
+      await ReminderNotificationService.instance.syncWithPreferences(updated);
       if (!mounted) return;
       setState(() {
         _preferences = Future.value(updated);
@@ -50,6 +52,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (enabled) {
       final proceed = await _explainNotificationPermission();
       if (!proceed || !mounted) return;
+      final granted = await ReminderNotificationService.instance
+          .requestPermissions();
+      if (!mounted) return;
+      if (!granted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Notification permission was not granted. Enable it in device '
+              'settings to receive morning reminders.',
+            ),
+          ),
+        );
+        return;
+      }
     }
     await _savePreferences(
       preferences.copyWith(breakfastReminderEnabled: enabled),
