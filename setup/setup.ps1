@@ -19,18 +19,10 @@ if ($LASTEXITCODE -ne 0) { throw "Could not set the global Git user name." }
 git config --global user.email $gitEmail
 if ($LASTEXITCODE -ne 0) { throw "Could not set the global Git email." }
 
-$gh = Get-Command gh -ErrorAction SilentlyContinue
-if (-not $gh) {
-    throw "GitHub CLI is required. Install gh, run 'gh auth login', then rerun this script."
+$gcm = Get-Command git-credential-manager -ErrorAction SilentlyContinue
+if (-not $gcm) {
+    throw "Git Credential Manager is required. Install Git for Windows and rerun this script."
 }
-
-& $gh.Source auth switch --hostname github.com --user $githubUser
-if ($LASTEXITCODE -ne 0) {
-    throw "Could not switch to $githubUser. Run 'gh auth login --hostname github.com' and rerun this script."
-}
-
-& $gh.Source auth setup-git
-if ($LASTEXITCODE -ne 0) { throw "Could not configure Git to use GitHub CLI authentication." }
 
 git remote get-url origin *> $null
 if ($LASTEXITCODE -eq 0) {
@@ -39,6 +31,19 @@ if ($LASTEXITCODE -eq 0) {
     git remote add origin $repoUrl
 }
 if ($LASTEXITCODE -ne 0) { throw "Could not configure the origin remote." }
+
+git config --local credential.https://github.com.username $githubUser
+if ($LASTEXITCODE -ne 0) { throw "Could not select the GitHub account for this repository." }
+
+$accounts = @(& $gcm.Source github list)
+if ($LASTEXITCODE -ne 0) { throw "Could not list GitHub accounts in Git Credential Manager." }
+
+if ($accounts -notcontains $githubUser) {
+    & $gcm.Source github login --username $githubUser --browser
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not authenticate $githubUser with Git Credential Manager."
+    }
+}
 
 Write-Host "`n--- GitHub account ---" -ForegroundColor Cyan
 Write-Host $githubUser
