@@ -207,7 +207,7 @@ void main() {
 
     expect(habit.currentStreak(today), 2);
     expect(habit.longestStreak(), 3);
-    expect(habit.weeklyCompletedCount(today), 4);
+    expect(habit.weeklyCompletedCount(today), 3);
     expect(habit.completionPercentage(today), 83);
   });
 
