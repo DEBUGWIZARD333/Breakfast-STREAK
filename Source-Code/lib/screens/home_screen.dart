@@ -96,6 +96,12 @@ class _HomeScreenState extends State<HomeScreen> {
             final habit = snapshot.data!.habit;
             final preferences = snapshot.data!.preferences;
             final completedToday = habit.isCompletedOn(now);
+            final completedAtToday = habit.completedAtOn(now);
+            final completedTimeLabel = completedAtToday == null
+                ? null
+                : MaterialLocalizations.of(
+                    context,
+                  ).formatTimeOfDay(TimeOfDay.fromDateTime(completedAtToday));
             final currentStreak = habit.currentStreak(now);
             final longestStreak = habit.longestStreak();
             final completionPct = habit.completionPercentage(now);
@@ -232,7 +238,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             completedToday
-                                ? 'You showed up for yourself this morning.'
+                                ? (completedTimeLabel == null
+                                      ? 'You showed up for yourself this morning.'
+                                      : 'Checked off at $completedTimeLabel.')
                                 : 'A nourishing breakfast is a lovely way to begin.',
                             style: textTheme.bodyMedium?.copyWith(
                               color: colors.onSurfaceVariant,

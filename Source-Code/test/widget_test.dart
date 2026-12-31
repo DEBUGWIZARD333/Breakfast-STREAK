@@ -159,10 +159,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('I had breakfast'), findsOneWidget);
+    expect(find.text('Mark as completed'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('I had breakfast'));
-    await tester.tap(find.text('I had breakfast'));
+    await tester.ensureVisible(find.text('Mark as completed'));
+    await tester.tap(find.text('Mark as completed'));
     await tester.pumpAndSettle();
 
     final todayKey = dateKey(DateTime.now());
@@ -170,14 +170,29 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('1 of 5 days'), findsOneWidget);
     expect(find.text('Breakfast checked off!'), findsOneWidget);
-    expect(
-      (await repositories.dailyBreakfast.getByDate(todayKey))?.completed,
-      isTrue,
-    );
+    expect(find.textContaining('Checked off at '), findsOneWidget);
+    final allTodayRecords = (await repositories.dailyBreakfast.getAll())
+        .where((record) => record.dateKey == todayKey)
+        .toList();
+    expect(allTodayRecords.length, 1);
+    expect(allTodayRecords.single.completed, isTrue);
     expect(
       (await repositories.achievements.getAll()).single.id,
       'first_breakfast',
     );
+
+    // Simulate app restart and verify UI reflects persisted completion data.
+    await repositories.close();
+    storage = HiveStorageService(directory: directory.path);
+    repositories = await AppRepositories.open(storage);
+
+    await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Breakfast checked off!'), findsOneWidget);
+    expect(find.textContaining('Checked off at '), findsOneWidget);
+    expect(find.text('Undo today’s check-in'), findsOneWidget);
+    expect(find.text('1 day'), findsNWidgets(2));
   });
 
   test('BreakfastHabit computes longest streak and completion stats', () {

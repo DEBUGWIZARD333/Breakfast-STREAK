@@ -16,10 +16,12 @@ class BreakfastHabitService {
 
   Future<BreakfastHabit> load() async {
     final records = await dailyBreakfast.getAll();
+    final completedRecords = records.where((record) => record.completed);
     return BreakfastHabit(
-      records
-          .where((record) => record.completed)
-          .map((record) => record.dateKey),
+      completedRecords.map((record) => record.dateKey),
+      completedAtByDate: {
+        for (final record in completedRecords) record.dateKey: record.updatedAt,
+      },
     );
   }
 

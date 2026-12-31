@@ -1,12 +1,18 @@
 import '../utils/date_utils.dart';
 
 class BreakfastHabit {
-  BreakfastHabit(Iterable<String> completedDates)
-    : completedDates = Set.unmodifiable(completedDates);
+  BreakfastHabit(
+    Iterable<String> completedDates, {
+    Map<String, DateTime> completedAtByDate = const {},
+  }) : completedDates = Set.unmodifiable(completedDates),
+       completedAtByDate = Map.unmodifiable(completedAtByDate);
 
   final Set<String> completedDates;
+  final Map<String, DateTime> completedAtByDate;
 
   bool isCompletedOn(DateTime date) => completedDates.contains(dateKey(date));
+
+  DateTime? completedAtOn(DateTime date) => completedAtByDate[dateKey(date)];
 
   BreakfastHabit toggle(DateTime date) {
     final updatedDates = Set<String>.of(completedDates);

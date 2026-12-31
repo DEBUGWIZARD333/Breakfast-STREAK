@@ -18,8 +18,8 @@ class BreakfastCheckInButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppButton(
       isLoading: isSaving,
-      icon: isCompleted ? Icons.undo_rounded : Icons.restaurant_rounded,
-      label: isCompleted ? 'Undo today’s check-in' : 'I had breakfast',
+      icon: isCompleted ? Icons.undo_rounded : Icons.check_circle_outline_rounded,
+      label: isCompleted ? 'Undo today’s check-in' : 'Mark as completed',
       onPressed: onPressed,
     );
   }
