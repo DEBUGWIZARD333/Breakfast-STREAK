@@ -11,10 +11,15 @@ import 'package:breakfast_habit_streak/models/daily_breakfast_record.dart';
 import 'package:breakfast_habit_streak/models/journal_entry.dart';
 import 'package:breakfast_habit_streak/models/user_preferences.dart';
 import 'package:breakfast_habit_streak/repositories/daily_breakfast_repository.dart';
+import 'package:breakfast_habit_streak/screens/calendar_screen.dart';
 import 'package:breakfast_habit_streak/screens/home_screen.dart';
+import 'package:breakfast_habit_streak/screens/journal_screen.dart';
+import 'package:breakfast_habit_streak/screens/notification_history_screen.dart';
 import 'package:breakfast_habit_streak/services/breakfast_habit_service.dart';
+import 'package:breakfast_habit_streak/services/reminder_notification_service.dart';
 import 'package:breakfast_habit_streak/storage/app_repositories.dart';
 import 'package:breakfast_habit_streak/storage/hive_storage_service.dart';
+import 'package:breakfast_habit_streak/storage/journal_photo_storage.dart';
 import 'package:breakfast_habit_streak/storage/legacy_breakfast_migrator.dart';
 import 'package:breakfast_habit_streak/storage/storage_box.dart';
 import 'package:breakfast_habit_streak/storage/storage_service.dart';
@@ -74,6 +79,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
@@ -105,6 +111,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
@@ -151,6 +158,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
@@ -192,6 +200,7 @@ void main() {
     repositories = await AppRepositories.open(storage);
 
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
@@ -283,6 +292,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
@@ -305,8 +315,10 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Private by default'), findsOneWidget);
+    expect(find.text('Profile & Settings'), findsOneWidget);
     expect(find.text('Log in'), findsNothing);
+    expect(find.text('Sign in'), findsNothing);
+    expect(find.text('Password'), findsNothing);
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
@@ -417,6 +429,147 @@ void main() {
       expect(preferences.containsKey('breakfast_completed_dates'), isFalse);
     },
   );
+
+  testWidgets('Calendar supports month navigation and selected day status', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await repositories.dailyBreakfast.save(
+      DailyBreakfastRecord(
+        dateKey: dateKey(now),
+        completed: true,
+        updatedAt: now,
+      ),
+    );
+    final service = BreakfastHabitService(
+      dailyBreakfast: repositories.dailyBreakfast,
+      achievements: repositories.achievements,
+    );
+
+    await tester.pumpWidget(MaterialApp(home: CalendarScreen(service: service)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Completed'), findsWidgets);
+
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No breakfast records for this month yet.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Journal validates input, handles missing images, edits, and deletes',
+    (tester) async {
+      final now = DateTime.now();
+      await repositories.journal.save(
+        JournalEntry(
+          id: 'missing-photo-entry',
+          dateKey: dateKey(now),
+          breakfastName: 'Toast & eggs',
+          text: 'Quick morning meal.',
+          photoPath: 'C:/non_existent_path/missing.jpg',
+          dailyRecordDateKey: dateKey(now),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JournalScreen(
+            repository: repositories.journal,
+            dailyBreakfastRepository: repositories.dailyBreakfast,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Toast & eggs'), findsOneWidget);
+      expect(find.text('Photo unavailable on this device.'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Save entry'));
+      await tester.tap(find.text('Save entry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please enter a breakfast name.'), findsOneWidget);
+
+      await tester.ensureVisible(find.byTooltip('Delete entry').first);
+      await tester.tap(find.byTooltip('Delete entry').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete journal entry?'), findsOneWidget);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Toast & eggs'), findsNothing);
+    },
+  );
+
+  test('JournalPhotoStorage validates file type and size and cleans up', () async {
+    expect(
+      () => JournalPhotoStorage.validate(fileName: 'doc.pdf', byteLength: 100),
+      throwsFormatException,
+    );
+    expect(
+      () => JournalPhotoStorage.validate(
+        fileName: 'big.jpg',
+        byteLength: JournalPhotoStorage.maxBytes + 1,
+      ),
+      throwsFormatException,
+    );
+
+    final tempDir = await Directory.systemTemp.createTemp('journal_photo_test_');
+    addTearDown(() => tempDir.delete(recursive: true));
+
+    final sourceFile = File('${tempDir.path}/sample.png');
+    await sourceFile.writeAsBytes([137, 80, 78, 71]);
+
+    final photoStorage = JournalPhotoStorage(rootDirectory: tempDir);
+    final savedPath = await photoStorage.savePhoto(
+      entryId: 'entry-1',
+      sourcePath: sourceFile.path,
+    );
+    expect(File(savedPath).existsSync(), isTrue);
+
+    await photoStorage.deletePhoto(savedPath);
+    expect(File(savedPath).existsSync(), isFalse);
+  });
+
+  testWidgets('Notification history displays entries and clears history', (
+    tester,
+  ) async {
+    await ReminderNotificationService.instance.notifyMilestoneIfEligible(
+      streak: 3,
+      preferences: const UserPreferences(motivationalRemindersEnabled: true),
+      history: repositories.notificationHistory,
+    );
+    // Duplicate call for the same milestone should not create a second entry.
+    await ReminderNotificationService.instance.notifyMilestoneIfEligible(
+      streak: 3,
+      preferences: const UserPreferences(motivationalRemindersEnabled: true),
+      history: repositories.notificationHistory,
+    );
+
+    final entries = await repositories.notificationHistory.getAll();
+    expect(entries.length, 1);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationHistoryScreen(
+          repository: repositories.notificationHistory,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('3-day breakfast streak!'), findsOneWidget);
+    await tester.tap(find.text('Clear history'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('No notification history yet.'),
+      findsOneWidget,
+    );
+    expect(await repositories.notificationHistory.getAll(), isEmpty);
+  });
 }
 
 class _FailingOnceBreakfastRepository implements DailyBreakfastRepository {
