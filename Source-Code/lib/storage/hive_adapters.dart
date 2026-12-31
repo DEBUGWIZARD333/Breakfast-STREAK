@@ -98,13 +98,15 @@ class UserPreferencesAdapter extends TypeAdapter<UserPreferences> {
       displayName: fields[3] as String?,
       weeklyBreakfastGoal: fields[4] as int?,
       hasCompletedSetup: fields[5] as bool? ?? false,
+      reminderDays: (fields[6] as List?)?.cast<int>() ??
+          UserPreferences.allWeekdays,
     );
   }
 
   @override
   void write(BinaryWriter writer, UserPreferences preferences) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(preferences.breakfastReminderEnabled)
       ..writeByte(1)
@@ -116,7 +118,9 @@ class UserPreferencesAdapter extends TypeAdapter<UserPreferences> {
       ..writeByte(4)
       ..write(preferences.weeklyBreakfastGoal)
       ..writeByte(5)
-      ..write(preferences.hasCompletedSetup);
+      ..write(preferences.hasCompletedSetup)
+      ..writeByte(6)
+      ..write(preferences.reminderDays);
   }
 }
 

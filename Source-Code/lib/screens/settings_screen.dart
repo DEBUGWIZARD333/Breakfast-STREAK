@@ -19,6 +19,9 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late Future<UserPreferences> _preferences;
 
+  static const _shortDayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +41,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(content: Text('Could not save this preference: $error')),
       );
     }
+  }
+
+  Future<void> _toggleReminder(
+    UserPreferences preferences,
+    bool enabled,
+  ) async {
+    if (enabled) {
+      final proceed = await _explainNotificationPermission();
+      if (!proceed || !mounted) return;
+    }
+    await _savePreferences(
+      preferences.copyWith(breakfastReminderEnabled: enabled),
+    );
+  }
+
+  Future<bool> _explainNotificationPermission() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Morning reminder notifications'),
+        content: const Text(
+          'To deliver breakfast reminders at your chosen time and days, '
+          'your device requires notification permission. Your reminder '
+          'schedule is stored locally and can be changed or turned off anytime.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Enable reminder'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
   }
 
   Future<void> _editDisplayName(UserPreferences preferences) async {
@@ -95,6 +136,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _toggleReminderDay(
+    UserPreferences preferences,
+    int weekday,
+  ) async {
+    final updatedDays = List<int>.of(preferences.reminderDays);
+    if (updatedDays.contains(weekday)) {
+      updatedDays.remove(weekday);
+    } else {
+      updatedDays.add(weekday);
+    }
+    updatedDays.sort();
+    await _savePreferences(preferences.copyWith(reminderDays: updatedDays));
+  }
+
+  String _formatReminderDays(List<int> days) {
+    if (days.isEmpty) return 'No days selected';
+    if (days.length == 7) return 'Every day';
+    return days.map((d) => _dayNames[d - 1]).join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -149,16 +210,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 borderRadius: BorderRadius.circular(AppRadii.large),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SwitchListTile(
                       value: preferences.breakfastReminderEnabled,
-                      onChanged: (enabled) => _savePreferences(
-                        preferences.copyWith(breakfastReminderEnabled: enabled),
-                      ),
+                      onChanged: (enabled) =>
+                          _toggleReminder(preferences, enabled),
                       title: const Text('Breakfast reminder'),
-                      subtitle: const Text(
-                        'Your preference is saved on this device. '
-                        'Notifications are not scheduled yet.',
+                      subtitle: Text(
+                        preferences.breakfastReminderEnabled
+                            ? '$formattedTime • ${_formatReminderDays(preferences.reminderDays)}'
+                            : 'Off • Tap to enable morning reminders',
                       ),
                       secondary: const Icon(
                         Icons.notifications_outlined,
@@ -176,6 +238,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _pickReminderTime(preferences),
                     ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Preferred days',
+                            style: textTheme.titleSmall?.copyWith(
+                              color: AppColors.deepGreen,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            _formatReminderDays(preferences.reminderDays),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: [
+                              for (var day = 1; day <= 7; day++)
+                                FilterChip(
+                                  label: Text(_shortDayLabels[day - 1]),
+                                  selected: preferences.reminderDays.contains(
+                                    day,
+                                  ),
+                                  onSelected: (_) =>
+                                      _toggleReminderDay(preferences, day),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (preferences.breakfastReminderEnabled) ...[
+                      const Divider(height: 1),
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: AppIconSizes.medium,
+                              color: AppColors.muted,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                'Notification permission may be requested by '
+                                'your device OS to show reminders at your '
+                                'saved time.',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
