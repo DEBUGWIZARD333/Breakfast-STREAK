@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/design_tokens.dart';
 import '../models/breakfast_habit.dart';
+import '../navigation/app_route_names.dart';
 import '../services/breakfast_habit_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/breakfast_check_in_button.dart';
@@ -121,6 +123,32 @@ class _HomeScreenState extends State<HomeScreen> {
                         onPressed: _toggleToday,
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Material(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(AppRadii.large),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.edit_note_rounded),
+                          title: const Text('Breakfast journal'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => context.pushNamed(AppRouteNames.journal),
+                        ),
+                        const Divider(height: 1, indent: 56),
+                        ListTile(
+                          leading: const Icon(Icons.lightbulb_outline_rounded),
+                          title: const Text('Breakfast tips'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => context.pushNamed(AppRouteNames.tips),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),

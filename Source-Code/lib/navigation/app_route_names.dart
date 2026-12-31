@@ -1,0 +1,8 @@
+abstract final class AppRouteNames {
+  static const home = 'home';
+  static const calendar = 'calendar';
+  static const insights = 'insights';
+  static const journal = 'journal';
+  static const tips = 'tips';
+  static const settings = 'settings';
+}

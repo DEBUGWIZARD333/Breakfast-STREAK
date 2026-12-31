@@ -39,14 +39,21 @@ class AppButton extends StatelessWidget {
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (leading != null) ...[
               leading,
               const SizedBox(width: AppSpacing.sm),
             ],
-            Text(isLoading ? 'Saving...' : label),
+            Flexible(
+              child: Text(
+                isLoading ? 'Saving...' : label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ),
           ],
         ),
       ),

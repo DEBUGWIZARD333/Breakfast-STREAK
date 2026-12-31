@@ -38,3 +38,6 @@ flutter analyze
 flutter test
 ```
 
+GitHub Actions runs analysis and tests, builds the Android release APK, and
+checks an unsigned iOS build on pushes and pull requests to `main`.
+
