@@ -45,19 +45,23 @@ class JournalEntryAdapter extends TypeAdapter<JournalEntry> {
       for (var index = 0, count = reader.readByte(); index < count; index++)
         reader.readByte(): reader.read(),
     };
+    final dateKey = fields[1] as String;
     return JournalEntry(
       id: fields[0] as String,
-      dateKey: fields[1] as String,
+      dateKey: dateKey,
       text: fields[2] as String,
       createdAt: DateTime.parse(fields[3] as String),
       updatedAt: DateTime.parse(fields[4] as String),
+      breakfastName: fields[5] as String? ?? '',
+      photoPath: fields[6] as String?,
+      dailyRecordDateKey: fields[7] as String? ?? dateKey,
     );
   }
 
   @override
   void write(BinaryWriter writer, JournalEntry entry) {
     writer
-      ..writeByte(5)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(entry.id)
       ..writeByte(1)
@@ -67,7 +71,13 @@ class JournalEntryAdapter extends TypeAdapter<JournalEntry> {
       ..writeByte(3)
       ..write(entry.createdAt.toIso8601String())
       ..writeByte(4)
-      ..write(entry.updatedAt.toIso8601String());
+      ..write(entry.updatedAt.toIso8601String())
+      ..writeByte(5)
+      ..write(entry.breakfastName)
+      ..writeByte(6)
+      ..write(entry.photoPath)
+      ..writeByte(7)
+      ..write(entry.dailyRecordDateKey);
   }
 }
 

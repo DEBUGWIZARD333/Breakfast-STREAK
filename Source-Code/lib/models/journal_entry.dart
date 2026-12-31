@@ -5,6 +5,9 @@ class JournalEntry {
     required this.text,
     required this.createdAt,
     required this.updatedAt,
+    this.breakfastName = '',
+    this.photoPath,
+    this.dailyRecordDateKey,
   });
 
   final String id;
@@ -12,4 +15,7 @@ class JournalEntry {
   final String text;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String breakfastName;
+  final String? photoPath;
+  final String? dailyRecordDateKey;
 }

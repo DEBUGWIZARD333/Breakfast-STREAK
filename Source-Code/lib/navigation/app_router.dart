@@ -60,8 +60,10 @@ GoRouter createAppRouter(AppRepositories repositories) {
                   GoRoute(
                     path: 'journal',
                     name: AppRouteNames.journal,
-                    builder: (context, state) =>
-                        JournalScreen(repository: repositories.journal),
+                    builder: (context, state) => JournalScreen(
+                      repository: repositories.journal,
+                      dailyBreakfastRepository: repositories.dailyBreakfast,
+                    ),
                   ),
                   GoRoute(
                     path: 'history',
