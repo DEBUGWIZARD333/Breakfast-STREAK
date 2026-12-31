@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:breakfast_habit_streak/app.dart';
 import 'package:breakfast_habit_streak/models/achievement.dart';
+import 'package:breakfast_habit_streak/models/breakfast_habit.dart';
 import 'package:breakfast_habit_streak/models/daily_breakfast_record.dart';
 import 'package:breakfast_habit_streak/models/journal_entry.dart';
 import 'package:breakfast_habit_streak/models/user_preferences.dart';
@@ -133,7 +134,11 @@ void main() {
     tester,
   ) async {
     await repositories.preferences.save(
-      const UserPreferences(hasCompletedSetup: true),
+      const UserPreferences(
+        hasCompletedSetup: true,
+        displayName: 'Sam',
+        weeklyBreakfastGoal: 5,
+      ),
     );
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -143,8 +148,17 @@ void main() {
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('Sam!'), findsOneWidget);
     expect(find.text('Breakfast\nHabit Streak'), findsOneWidget);
-    expect(find.text('0 days'), findsOneWidget);
+    expect(find.text('0 days'), findsNWidgets(2));
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('0 of 5 days'), findsOneWidget);
+    expect(
+      find.text(
+        'No breakfasts logged yet. Check in below to begin your first streak.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('I had breakfast'), findsOneWidget);
 
     await tester.ensureVisible(find.text('I had breakfast'));
@@ -152,7 +166,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final todayKey = dateKey(DateTime.now());
-    expect(find.text('1 day'), findsOneWidget);
+    expect(find.text('1 day'), findsNWidgets(2));
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('1 of 5 days'), findsOneWidget);
     expect(find.text('Breakfast checked off!'), findsOneWidget);
     expect(
       (await repositories.dailyBreakfast.getByDate(todayKey))?.completed,
@@ -162,6 +178,22 @@ void main() {
       (await repositories.achievements.getAll()).single.id,
       'first_breakfast',
     );
+  });
+
+  test('BreakfastHabit computes longest streak and completion stats', () {
+    final habit = BreakfastHabit([
+      '2026-12-26',
+      '2026-12-27',
+      '2026-12-28',
+      '2026-12-30',
+      '2026-12-31',
+    ]);
+    final today = DateTime(2026, 12, 31);
+
+    expect(habit.currentStreak(today), 2);
+    expect(habit.longestStreak(), 3);
+    expect(habit.weeklyCompletedCount(today), 4);
+    expect(habit.completionPercentage(today), 83);
   });
 
   testWidgets('Main tabs and secondary routes use the persistent shell', (

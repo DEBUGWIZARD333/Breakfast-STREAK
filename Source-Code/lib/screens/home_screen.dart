@@ -1,41 +1,66 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/design_tokens.dart';
 import '../models/breakfast_habit.dart';
+import '../models/user_preferences.dart';
 import '../navigation/app_route_names.dart';
+import '../repositories/preferences_repository.dart';
 import '../services/breakfast_habit_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/breakfast_check_in_button.dart';
+import '../widgets/metric_stat_card.dart';
 import '../widgets/streak_summary_card.dart';
 import '../widgets/week_progress_row.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.service});
+  const HomeScreen({
+    super.key,
+    required this.service,
+    this.preferencesRepository,
+  });
 
   final BreakfastHabitService service;
+  final PreferencesRepository? preferencesRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late Future<BreakfastHabit> _habit;
+  late Future<({BreakfastHabit habit, UserPreferences preferences})> _dashboard;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _habit = widget.service.load();
+    _dashboard = _loadDashboard();
   }
 
-  Future<void> _toggleToday() async {
+  Future<({BreakfastHabit habit, UserPreferences preferences})>
+  _loadDashboard() async {
+    final habit = await widget.service.load();
+    final preferences =
+        await widget.preferencesRepository?.load() ?? const UserPreferences();
+    return (habit: habit, preferences: preferences);
+  }
+
+  void _reload() {
+    setState(() {
+      _dashboard = _loadDashboard();
+    });
+  }
+
+  Future<void> _toggleToday(UserPreferences preferences) async {
     setState(() => _isSaving = true);
     try {
       final updatedHabit = await widget.service.toggleToday();
       if (!mounted) return;
       setState(() {
-        _habit = Future.value(updatedHabit);
+        _dashboard = Future.value((
+          habit: updatedHabit,
+          preferences: preferences,
+        ));
         _isSaving = false;
       });
     } on Exception catch (error) {
@@ -51,120 +76,234 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       body: SafeArea(
-        child: FutureBuilder<BreakfastHabit>(
-          future: _habit,
+        child: FutureBuilder<({BreakfastHabit habit, UserPreferences preferences})>(
+          future: _dashboard,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return _LoadError(message: snapshot.error.toString());
+              return _LoadError(
+                message: snapshot.error.toString(),
+                onRetry: _reload,
+              );
             }
             if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const _LoadingState();
             }
 
-            final habit = snapshot.data!;
+            final habit = snapshot.data!.habit;
+            final preferences = snapshot.data!.preferences;
             final completedToday = habit.isCompletedOn(now);
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pageHorizontal,
-                AppSpacing.pageTop,
-                AppSpacing.pageHorizontal,
-                AppSpacing.pageBottom,
-              ),
-              children: [
-                Text(
-                  'Breakfast\nHabit Streak',
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(color: AppColors.deepGreen),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  _dateLabel(now),
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: colors.onSurfaceVariant),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                StreakSummaryCard(streak: habit.currentStreak(now)),
-                const SizedBox(height: AppSpacing.xxl),
-                Text(
-                  'This week',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(color: AppColors.deepGreen),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                WeekProgressRow(habit: habit, today: now),
-                const SizedBox(height: AppSpacing.xxl),
-                AppCard(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        completedToday
-                            ? 'Breakfast checked off!'
-                            : 'Make a little time for you',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(color: AppColors.deepGreen),
+            final currentStreak = habit.currentStreak(now);
+            final longestStreak = habit.longestStreak();
+            final completionPct = habit.completionPercentage(now);
+            final weeklyCount = habit.weeklyCompletedCount(now);
+            final weeklyTarget = preferences.weeklyBreakfastGoal ?? 7;
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.pageTop,
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.pageBottom,
+                  ),
+                  children: [
+                    Text(
+                      _greeting(now, preferences.displayName),
+                      style: textTheme.titleMedium?.copyWith(
+                        color: AppColors.green,
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        completedToday
-                            ? 'You showed up for yourself this morning.'
-                            : 'A nourishing breakfast is a lovely way to begin.',
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Breakfast\nHabit Streak',
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: AppColors.deepGreen,
                       ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      _dateLabel(now),
+                      style: textTheme.titleMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    StreakSummaryCard(streak: currentStreak),
+                    const SizedBox(height: AppSpacing.lg),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final longestCard = MetricStatCard(
+                          label: 'Longest streak',
+                          value:
+                              '$longestStreak ${longestStreak == 1 ? 'day' : 'days'}',
+                          icon: Icons.emoji_events_outlined,
+                          caption: 'Personal best',
+                        );
+                        final completionCard = MetricStatCard(
+                          label: 'Completion',
+                          value: '$completionPct%',
+                          icon: Icons.pie_chart_outline_rounded,
+                          caption: '${habit.completedDates.length} logged',
+                        );
+
+                        if (constraints.maxWidth < 300) {
+                          return Column(
+                            children: [
+                              longestCard,
+                              const SizedBox(height: AppSpacing.md),
+                              completionCard,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: longestCard),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(child: completionCard),
+                          ],
+                        );
+                      },
+                    ),
+                    if (habit.completedDates.isEmpty) ...[
                       const SizedBox(height: AppSpacing.lg),
-                      BreakfastCheckInButton(
-                        isCompleted: completedToday,
-                        isSaving: _isSaving,
-                        onPressed: _toggleToday,
+                      AppCard(
+                        color: AppColors.paleGreen,
+                        showShadow: false,
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.wb_twilight_rounded,
+                              color: AppColors.green,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Text(
+                                'No breakfasts logged yet. Check in below to '
+                                'begin your first streak.',
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.deepGreen,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Material(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(AppRadii.large),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
+                    const SizedBox(height: AppSpacing.xxl),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        ListTile(
-                          leading: const Icon(Icons.edit_note_rounded),
-                          title: const Text('Breakfast journal'),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () => context.pushNamed(AppRouteNames.journal),
+                        Text(
+                          'This week',
+                          style: textTheme.titleLarge?.copyWith(
+                            color: AppColors.deepGreen,
+                          ),
                         ),
-                        const Divider(height: 1, indent: 56),
-                        ListTile(
-                          leading: const Icon(Icons.lightbulb_outline_rounded),
-                          title: const Text('Breakfast tips'),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () => context.pushNamed(AppRouteNames.tips),
+                        Text(
+                          '$weeklyCount of $weeklyTarget days',
+                          style: textTheme.labelLarge?.copyWith(
+                            color: AppColors.muted,
+                          ),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: AppSpacing.lg),
+                    WeekProgressRow(habit: habit, today: now),
+                    const SizedBox(height: AppSpacing.xxl),
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            completedToday
+                                ? 'Breakfast checked off!'
+                                : 'Make a little time for you',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: AppColors.deepGreen,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            completedToday
+                                ? 'You showed up for yourself this morning.'
+                                : 'A nourishing breakfast is a lovely way to begin.',
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          BreakfastCheckInButton(
+                            isCompleted: completedToday,
+                            isSaving: _isSaving,
+                            onPressed: () => _toggleToday(preferences),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Material(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(AppRadii.large),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.edit_note_rounded),
+                              title: const Text('Breakfast journal'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () =>
+                                  context.pushNamed(AppRouteNames.journal),
+                            ),
+                            const Divider(height: 1, indent: 56),
+                            ListTile(
+                              leading: const Icon(
+                                Icons.lightbulb_outline_rounded,
+                              ),
+                              title: const Text('Breakfast tips'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () =>
+                                  context.pushNamed(AppRouteNames.tips),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Center(
+                      child: Text(
+                        'Your streak stays on this device.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Center(
-                  child: Text(
-                    'Your streak stays on this device.',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-              ],
+              ),
             );
           },
         ),
       ),
     );
+  }
+
+  String _greeting(DateTime now, String? displayName) {
+    final prefix = switch (now.hour) {
+      < 12 => 'Good morning',
+      < 17 => 'Good afternoon',
+      _ => 'Good evening',
+    };
+    final trimmed = displayName?.trim() ?? '';
+    return trimmed.isEmpty ? '$prefix!' : '$prefix, $trimmed!';
   }
 
   String _dateLabel(DateTime date) {
@@ -195,17 +334,70 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _LoadingState extends StatelessWidget {
+  const _LoadingState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Loading your morning habits...',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message});
+  const _LoadError({required this.message, required this.onRetry});
 
   final String message;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text('Could not load your breakfast streak: $message'),
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: AppCard(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                color: AppColors.error,
+                size: AppIconSizes.extraLarge,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Could not load your breakfast streak',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(color: AppColors.deepGreen),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                message,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
+          ),
+        ),
       ),
     );
   }

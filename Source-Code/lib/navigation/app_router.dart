@@ -51,7 +51,10 @@ GoRouter createAppRouter(AppRepositories repositories) {
               GoRoute(
                 path: '/home',
                 name: AppRouteNames.home,
-                builder: (context, state) => HomeScreen(service: service),
+                builder: (context, state) => HomeScreen(
+                  service: service,
+                  preferencesRepository: repositories.preferences,
+                ),
                 routes: [
                   GoRoute(
                     path: 'journal',
