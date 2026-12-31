@@ -4,10 +4,12 @@ import '../core/design_tokens.dart';
 import '../models/achievement.dart';
 import '../models/breakfast_habit.dart';
 import '../models/habit_summary.dart';
+import '../models/insights_charts_data.dart';
 import '../repositories/achievement_repository.dart';
 import '../services/breakfast_habit_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_page.dart';
+import '../widgets/insights_charts.dart';
 import '../widgets/metric_stat_card.dart';
 import '../widgets/streak_summary_card.dart';
 
@@ -90,6 +92,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             period: _period,
             today: today,
           );
+          final chartsData = InsightsChartsData.fromHabit(data.habit, today);
 
           children
             ..add(StreakSummaryCard(streak: summary.currentStreak))
@@ -140,6 +143,58 @@ class _InsightsScreenState extends State<InsightsScreen> {
             )
             ..add(const SizedBox(height: AppSpacing.md))
             ..add(_SummaryGrid(summary: summary))
+            ..add(const SizedBox(height: AppSpacing.xl));
+
+          if (!chartsData.hasAnyData) {
+            children.add(
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'No trend charts yet',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: AppColors.deepGreen,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Log your first breakfast to see real completion trends, '
+                      'weekly consistency, and monthly performance.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          } else {
+            children
+              ..add(
+                CompletionTrendChartCard(data: chartsData.completionTrend),
+              )
+              ..add(const SizedBox(height: AppSpacing.lg))
+              ..add(
+                InsightsBarChartCard(
+                  title: 'Weekly consistency',
+                  subtitle: 'Completed breakfasts by day of week',
+                  data: chartsData.weekdayConsistency,
+                  minMaxY: 4,
+                ),
+              )
+              ..add(const SizedBox(height: AppSpacing.lg))
+              ..add(
+                InsightsBarChartCard(
+                  title: 'Monthly performance',
+                  subtitle: 'Completed days over the last 4 months',
+                  data: chartsData.monthlyPerformance,
+                  minMaxY: 8,
+                ),
+              );
+          }
+
+          children
             ..add(const SizedBox(height: AppSpacing.xl))
             ..add(
               AppCard(
