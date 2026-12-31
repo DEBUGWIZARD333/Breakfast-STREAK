@@ -34,6 +34,10 @@ void main() {
   testWidgets(
     'Launch screen shows branding and navigates directly to home',
     (tester) async {
+      await repositories.preferences.save(
+        const UserPreferences(hasCompletedSetup: true),
+      );
+
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -57,9 +61,80 @@ void main() {
     },
   );
 
+  testWidgets(
+    'First-use setup allows skipping all fields without account details',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quick setup'), findsOneWidget);
+      expect(find.text('Display name (optional)'), findsOneWidget);
+      expect(find.text('Preferred breakfast reminder time'), findsOneWidget);
+      expect(find.text('Weekly breakfast goal (optional)'), findsOneWidget);
+      expect(find.text('Email'), findsNothing);
+      expect(find.text('Password'), findsNothing);
+      expect(find.text('Phone number'), findsNothing);
+
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Breakfast\nHabit Streak'), findsOneWidget);
+      final saved = await repositories.preferences.load();
+      expect(saved.hasCompletedSetup, isTrue);
+      expect(saved.displayName, isNull);
+      expect(saved.weeklyBreakfastGoal, isNull);
+    },
+  );
+
+  testWidgets(
+    'First-use setup saves preferences locally and Settings can edit them',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField), 'Alex');
+      await tester.tap(find.widgetWithText(ChoiceChip, '5'));
+      await tester.ensureVisible(find.text('Save & continue'));
+      await tester.tap(find.text('Save & continue'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Breakfast\nHabit Streak'), findsOneWidget);
+      var saved = await repositories.preferences.load();
+      expect(saved.hasCompletedSetup, isTrue);
+      expect(saved.displayName, 'Alex');
+      expect(saved.weeklyBreakfastGoal, 5);
+
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alex'), findsOneWidget);
+      expect(find.text('5 days per week'), findsOneWidget);
+
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, '6'));
+      await tester.tap(find.widgetWithText(ChoiceChip, '6'));
+      await tester.pumpAndSettle();
+
+      saved = await repositories.preferences.load();
+      expect(saved.weeklyBreakfastGoal, 6);
+    },
+  );
+
   testWidgets('Home screen saves breakfast check-ins and achievements', (
     tester,
   ) async {
+    await repositories.preferences.save(
+      const UserPreferences(hasCompletedSetup: true),
+    );
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -92,6 +167,9 @@ void main() {
   testWidgets('Main tabs and secondary routes use the persistent shell', (
     tester,
   ) async {
+    await repositories.preferences.save(
+      const UserPreferences(hasCompletedSetup: true),
+    );
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

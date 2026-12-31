@@ -9,12 +9,10 @@ class LaunchScreen extends StatefulWidget {
     super.key,
     required this.initialize,
     this.minimumDisplayDuration = const Duration(milliseconds: 600),
-    this.onReady,
   });
 
-  final Future<void> Function() initialize;
+  final Future<String> Function() initialize;
   final Duration minimumDisplayDuration;
-  final VoidCallback? onReady;
 
   @override
   State<LaunchScreen> createState() => _LaunchScreenState();
@@ -28,18 +26,19 @@ class _LaunchScreenState extends State<LaunchScreen> {
   }
 
   Future<void> _bootstrap() async {
+    var targetRoute = AppRouteNames.home;
     try {
-      await Future.wait([
+      final results = await Future.wait<Object?>([
         widget.initialize(),
         Future<void>.delayed(widget.minimumDisplayDuration),
       ]);
+      final resolved = results.first;
+      if (resolved is String && resolved.isNotEmpty) {
+        targetRoute = resolved;
+      }
     } finally {
       if (mounted) {
-        if (widget.onReady != null) {
-          widget.onReady!();
-        } else {
-          context.goNamed(AppRouteNames.home);
-        }
+        context.goNamed(targetRoute);
       }
     }
   }

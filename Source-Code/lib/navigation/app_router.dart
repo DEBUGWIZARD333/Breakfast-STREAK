@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../screens/calendar_screen.dart';
+import '../screens/first_use_setup_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/insights_screen.dart';
 import '../screens/journal_screen.dart';
@@ -27,8 +28,18 @@ GoRouter createAppRouter(AppRepositories repositories) {
         builder: (context, state) => LaunchScreen(
           initialize: () async {
             await service.load();
+            final preferences = await repositories.preferences.load();
+            return preferences.hasCompletedSetup
+                ? AppRouteNames.home
+                : AppRouteNames.setup;
           },
         ),
+      ),
+      GoRoute(
+        path: '/setup',
+        name: AppRouteNames.setup,
+        builder: (context, state) =>
+            FirstUseSetupScreen(repository: repositories.preferences),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
