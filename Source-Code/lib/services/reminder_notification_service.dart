@@ -4,7 +4,10 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../models/notification_log_entry.dart';
 import '../models/user_preferences.dart';
+import '../repositories/notification_history_repository.dart';
+import '../utils/date_utils.dart';
 
 class ReminderNotificationService {
   ReminderNotificationService._();
@@ -110,7 +113,10 @@ class ReminderNotificationService {
     }
   }
 
-  Future<void> syncWithPreferences(UserPreferences preferences) async {
+  Future<void> syncWithPreferences(
+    UserPreferences preferences, {
+    NotificationHistoryRepository? history,
+  }) async {
     if (kIsWeb) return;
     await initialize();
     await refreshTimeZone();
@@ -134,9 +140,13 @@ class ReminderNotificationService {
     );
 
     final greetingName = preferences.displayName?.trim();
-    final body = greetingName != null && greetingName.isNotEmpty
-        ? 'Good morning, $greetingName! Take a moment for breakfast today.'
-        : 'Time for a nourishing breakfast to keep your streak going.';
+    final body = preferences.motivationalRemindersEnabled
+        ? (greetingName != null && greetingName.isNotEmpty
+              ? 'Good morning, $greetingName! Every healthy breakfast builds your streak.'
+              : 'Start strong today—one nourishing breakfast keeps your streak alive!')
+        : (greetingName != null && greetingName.isNotEmpty
+              ? 'Good morning, $greetingName! Take a moment for breakfast today.'
+              : 'Time for a nourishing breakfast to keep your streak going.');
 
     for (final weekday in preferences.reminderDays) {
       if (weekday < DateTime.monday || weekday > DateTime.sunday) continue;
@@ -155,6 +165,105 @@ class ReminderNotificationService {
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       );
     }
+
+    if (history != null) {
+      final now = DateTime.now();
+      final logId =
+          'daily_schedule_${dateKey(now)}_${preferences.reminderHour}_${preferences.reminderMinute}';
+      if (!await history.exists(logId)) {
+        await history.record(
+          NotificationLogEntry(
+            id: logId,
+            title: 'Daily breakfast reminder scheduled',
+            body: body,
+            category: 'daily_reminder',
+            createdAt: now,
+          ),
+        );
+      }
+    }
+  }
+
+  static const _milestones = <int, ({String title, String body})>{
+    3: (
+      title: '3-day breakfast streak!',
+      body: 'Three mornings in a row—your routine is taking shape.',
+    ),
+    7: (
+      title: '7-day breakfast streak!',
+      body: 'A full week of nourishing mornings. Keep it going!',
+    ),
+    14: (
+      title: '14-day breakfast streak!',
+      body: 'Two weeks strong—healthy mornings are becoming second nature.',
+    ),
+    30: (
+      title: '30-day breakfast streak!',
+      body: 'Thirty days of showing up for yourself every morning!',
+    ),
+    60: (
+      title: '60-day breakfast streak!',
+      body: 'Two months of steady breakfast habits. Amazing consistency!',
+    ),
+    100: (
+      title: '100-day breakfast streak!',
+      body: 'One hundred days! You have built a lasting morning habit.',
+    ),
+  };
+
+  Future<void> notifyMilestoneIfEligible({
+    required int streak,
+    required UserPreferences preferences,
+    required NotificationHistoryRepository history,
+  }) async {
+    if (!preferences.motivationalRemindersEnabled) return;
+
+    final milestone = _milestones[streak];
+    if (milestone == null) return;
+
+    final dedupeId = 'milestone_$streak';
+    if (await history.exists(dedupeId)) return;
+
+    final now = DateTime.now();
+    final todayKey = dateKey(now);
+    final existingEntries = await history.getAll();
+    final alreadySentMotivationalToday = existingEntries.any(
+      (entry) =>
+          entry.category == 'milestone' &&
+          dateKey(entry.createdAt) == todayKey,
+    );
+    if (alreadySentMotivationalToday) return;
+
+    if (!kIsWeb) {
+      await initialize();
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDescription,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+        iOS: DarwinNotificationDetails(),
+        macOS: DarwinNotificationDetails(),
+      );
+      await _plugin.show(
+        id: 200 + streak,
+        title: milestone.title,
+        body: milestone.body,
+        notificationDetails: details,
+      );
+    }
+
+    await history.record(
+      NotificationLogEntry(
+        id: dedupeId,
+        title: milestone.title,
+        body: milestone.body,
+        category: 'milestone',
+        createdAt: now,
+      ),
+    );
   }
 
   tz.TZDateTime _nextInstanceOfWeekdayAndTime({

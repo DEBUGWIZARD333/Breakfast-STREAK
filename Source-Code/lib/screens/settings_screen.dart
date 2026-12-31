@@ -1,7 +1,10 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/design_tokens.dart';
 import '../models/user_preferences.dart';
+import '../navigation/app_route_names.dart';
+import '../repositories/notification_history_repository.dart';
 import '../repositories/preferences_repository.dart';
 import '../services/reminder_notification_service.dart';
 import '../widgets/app_card.dart';
@@ -9,9 +12,14 @@ import '../widgets/app_page.dart';
 import '../widgets/app_text_field.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.repository});
+  const SettingsScreen({
+    super.key,
+    required this.repository,
+    this.notificationHistoryRepository,
+  });
 
   final PreferencesRepository repository;
+  final NotificationHistoryRepository? notificationHistoryRepository;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -32,7 +40,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _savePreferences(UserPreferences updated) async {
     try {
       await widget.repository.save(updated);
-      await ReminderNotificationService.instance.syncWithPreferences(updated);
+      await ReminderNotificationService.instance.syncWithPreferences(
+        updated,
+        history: widget.notificationHistoryRepository,
+      );
       if (!mounted) return;
       setState(() {
         _preferences = Future.value(updated);
@@ -292,6 +303,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                     ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      value: preferences.motivationalRemindersEnabled,
+                      onChanged: (enabled) => _savePreferences(
+                        preferences.copyWith(
+                          motivationalRemindersEnabled: enabled,
+                        ),
+                      ),
+                      title: const Text('Motivational milestone reminders'),
+                      subtitle: const Text(
+                        'Celebrate streak milestones without duplicate alerts.',
+                      ),
+                      secondary: const Icon(
+                        Icons.auto_awesome_outlined,
+                        color: AppColors.green,
+                      ),
+                    ),
+                    if (widget.notificationHistoryRepository != null) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.history_rounded,
+                          color: AppColors.green,
+                        ),
+                        title: const Text('Notification history'),
+                        subtitle: const Text('View or clear logged reminders'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.pushNamed(
+                          AppRouteNames.notificationHistory,
+                        ),
+                      ),
+                    ],
                     if (preferences.breakfastReminderEnabled) ...[
                       const Divider(height: 1),
                       Padding(

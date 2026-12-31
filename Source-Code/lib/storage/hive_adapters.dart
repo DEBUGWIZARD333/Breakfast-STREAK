@@ -3,6 +3,7 @@ import 'package:hive_ce/hive.dart';
 import '../models/achievement.dart';
 import '../models/daily_breakfast_record.dart';
 import '../models/journal_entry.dart';
+import '../models/notification_log_entry.dart';
 import '../models/user_preferences.dart';
 
 class DailyBreakfastRecordAdapter extends TypeAdapter<DailyBreakfastRecord> {
@@ -100,13 +101,14 @@ class UserPreferencesAdapter extends TypeAdapter<UserPreferences> {
       hasCompletedSetup: fields[5] as bool? ?? false,
       reminderDays: (fields[6] as List?)?.cast<int>() ??
           UserPreferences.allWeekdays,
+      motivationalRemindersEnabled: fields[7] as bool? ?? false,
     );
   }
 
   @override
   void write(BinaryWriter writer, UserPreferences preferences) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(preferences.breakfastReminderEnabled)
       ..writeByte(1)
@@ -120,7 +122,9 @@ class UserPreferencesAdapter extends TypeAdapter<UserPreferences> {
       ..writeByte(5)
       ..write(preferences.hasCompletedSetup)
       ..writeByte(6)
-      ..write(preferences.reminderDays);
+      ..write(preferences.reminderDays)
+      ..writeByte(7)
+      ..write(preferences.motivationalRemindersEnabled);
   }
 }
 
@@ -154,5 +158,41 @@ class AchievementAdapter extends TypeAdapter<Achievement> {
       ..write(achievement.description)
       ..writeByte(3)
       ..write(achievement.unlockedAt.toIso8601String());
+  }
+}
+
+class NotificationLogAdapter extends TypeAdapter<NotificationLogEntry> {
+  @override
+  final int typeId = 4;
+
+  @override
+  NotificationLogEntry read(BinaryReader reader) {
+    final fields = <int, dynamic>{
+      for (var index = 0, count = reader.readByte(); index < count; index++)
+        reader.readByte(): reader.read(),
+    };
+    return NotificationLogEntry(
+      id: fields[0] as String,
+      title: fields[1] as String,
+      body: fields[2] as String,
+      category: fields[3] as String,
+      createdAt: DateTime.parse(fields[4] as String),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, NotificationLogEntry entry) {
+    writer
+      ..writeByte(5)
+      ..writeByte(0)
+      ..write(entry.id)
+      ..writeByte(1)
+      ..write(entry.title)
+      ..writeByte(2)
+      ..write(entry.body)
+      ..writeByte(3)
+      ..write(entry.category)
+      ..writeByte(4)
+      ..write(entry.createdAt.toIso8601String());
   }
 }

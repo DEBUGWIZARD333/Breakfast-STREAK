@@ -8,4 +8,5 @@ abstract final class AppRouteNames {
   static const history = 'history';
   static const tips = 'tips';
   static const settings = 'settings';
+  static const notificationHistory = 'notification-history';
 }

@@ -5,8 +5,10 @@ import '../core/design_tokens.dart';
 import '../models/breakfast_habit.dart';
 import '../models/user_preferences.dart';
 import '../navigation/app_route_names.dart';
+import '../repositories/notification_history_repository.dart';
 import '../repositories/preferences_repository.dart';
 import '../services/breakfast_habit_service.dart';
+import '../services/reminder_notification_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/breakfast_check_in_button.dart';
 import '../widgets/breakfast_status_badge.dart';
@@ -19,10 +21,12 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.service,
     this.preferencesRepository,
+    this.notificationHistoryRepository,
   });
 
   final BreakfastHabitService service;
   final PreferencesRepository? preferencesRepository;
+  final NotificationHistoryRepository? notificationHistoryRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -75,6 +79,15 @@ class _HomeScreenState extends State<HomeScreen> {
         _showSuccessFeedback = isNowCompleted;
       });
       if (isNowCompleted) {
+        if (widget.notificationHistoryRepository != null) {
+          await ReminderNotificationService.instance
+              .notifyMilestoneIfEligible(
+                streak: updatedHabit.currentStreak(now),
+                preferences: preferences,
+                history: widget.notificationHistoryRepository!,
+              );
+        }
+        if (!mounted) return;
         final timeLabel = completedAt == null
             ? null
             : MaterialLocalizations.of(

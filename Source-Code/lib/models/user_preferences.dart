@@ -1,6 +1,7 @@
 class UserPreferences {
   const UserPreferences({
     this.breakfastReminderEnabled = false,
+    this.motivationalRemindersEnabled = false,
     this.reminderHour = 8,
     this.reminderMinute = 0,
     this.reminderDays = allWeekdays,
@@ -12,6 +13,7 @@ class UserPreferences {
   static const List<int> allWeekdays = [1, 2, 3, 4, 5, 6, 7];
 
   final bool breakfastReminderEnabled;
+  final bool motivationalRemindersEnabled;
   final int reminderHour;
   final int reminderMinute;
   final List<int> reminderDays;
@@ -21,6 +23,7 @@ class UserPreferences {
 
   UserPreferences copyWith({
     bool? breakfastReminderEnabled,
+    bool? motivationalRemindersEnabled,
     int? reminderHour,
     int? reminderMinute,
     List<int>? reminderDays,
@@ -33,6 +36,8 @@ class UserPreferences {
     return UserPreferences(
       breakfastReminderEnabled:
           breakfastReminderEnabled ?? this.breakfastReminderEnabled,
+      motivationalRemindersEnabled:
+          motivationalRemindersEnabled ?? this.motivationalRemindersEnabled,
       reminderHour: reminderHour ?? this.reminderHour,
       reminderMinute: reminderMinute ?? this.reminderMinute,
       reminderDays: reminderDays ?? this.reminderDays,

@@ -7,6 +7,7 @@ import '../screens/home_screen.dart';
 import '../screens/insights_screen.dart';
 import '../screens/journal_screen.dart';
 import '../screens/launch_screen.dart';
+import '../screens/notification_history_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/tips_screen.dart';
 import '../services/breakfast_habit_service.dart';
@@ -55,6 +56,8 @@ GoRouter createAppRouter(AppRepositories repositories) {
                 builder: (context, state) => HomeScreen(
                   service: service,
                   preferencesRepository: repositories.preferences,
+                  notificationHistoryRepository:
+                      repositories.notificationHistory,
                 ),
                 routes: [
                   GoRoute(
@@ -108,8 +111,20 @@ GoRouter createAppRouter(AppRepositories repositories) {
               GoRoute(
                 path: '/settings',
                 name: AppRouteNames.settings,
-                builder: (context, state) =>
-                    SettingsScreen(repository: repositories.preferences),
+                builder: (context, state) => SettingsScreen(
+                  repository: repositories.preferences,
+                  notificationHistoryRepository:
+                      repositories.notificationHistory,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'notifications',
+                    name: AppRouteNames.notificationHistory,
+                    builder: (context, state) => NotificationHistoryScreen(
+                      repository: repositories.notificationHistory,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

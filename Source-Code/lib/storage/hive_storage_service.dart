@@ -53,5 +53,8 @@ class HiveStorageService implements StorageService {
     if (!Hive.isAdapterRegistered(3)) {
       Hive.registerAdapter(AchievementAdapter());
     }
+    if (!Hive.isAdapterRegistered(4)) {
+      Hive.registerAdapter(NotificationLogAdapter());
+    }
   }
 }
