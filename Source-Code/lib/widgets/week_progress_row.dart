@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/design_tokens.dart';
 import '../models/breakfast_habit.dart';
 import '../utils/date_utils.dart';
 
@@ -31,20 +32,24 @@ class WeekProgressRow extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: AppSpacing.sm),
             Container(
-              width: 38,
-              height: 38,
+              width: 40,
+              height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isCompleted ? colors.primary : Colors.white,
-                shape: BoxShape.circle,
+                color: isCompleted ? colors.primary : AppColors.white,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
                 border: isToday && !isCompleted
                     ? Border.all(color: colors.primary, width: 1.5)
                     : null,
               ),
               child: isCompleted
-                  ? Icon(Icons.check_rounded, color: colors.onPrimary, size: 21)
+                  ? Icon(
+                      Icons.check_rounded,
+                      color: colors.onPrimary,
+                      size: AppIconSizes.medium,
+                    )
                   : Text(
                       '${date.day}',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(

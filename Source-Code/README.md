@@ -27,6 +27,10 @@ lib/
 └── widgets/    # Reusable UI components
 ```
 
+The shared Material 3 palette, typography, spacing, radii, shadows, and icon
+sizes live in `lib/core/design_tokens.dart`. `lib/core/app_theme.dart` applies
+them to the theme; reusable cards, buttons, and text fields live in `lib/widgets/`.
+
 ## Checks
 
 ```powershell

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/design_tokens.dart';
 import '../models/breakfast_habit.dart';
 import '../services/breakfast_habit_service.dart';
+import '../widgets/app_card.dart';
 import '../widgets/breakfast_check_in_button.dart';
 import '../widgets/streak_summary_card.dart';
 import '../widgets/week_progress_row.dart';
@@ -63,65 +65,65 @@ class _HomeScreenState extends State<HomeScreen> {
             final habit = snapshot.data!;
             final completedToday = habit.isCompletedOn(now);
             return ListView(
-              padding: const EdgeInsets.fromLTRB(22, 28, 22, 32),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageHorizontal,
+                AppSpacing.pageTop,
+                AppSpacing.pageHorizontal,
+                AppSpacing.pageBottom,
+              ),
               children: [
                 Text(
                   'Breakfast\nHabit Streak',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: const Color(0xFF244C3D),
-                    fontWeight: FontWeight.w800,
-                    height: 1.08,
-                  ),
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(color: AppColors.deepGreen),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   _dateLabel(now),
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(color: colors.onSurfaceVariant),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xl),
                 StreakSummaryCard(streak: habit.currentStreak(now)),
-                const SizedBox(height: 28),
+                const SizedBox(height: AppSpacing.xxl),
                 Text(
                   'This week',
                   style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                      ?.copyWith(color: AppColors.deepGreen),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 WeekProgressRow(habit: habit, today: now),
-                const SizedBox(height: 28),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          completedToday
-                              ? 'Breakfast checked off!'
-                              : 'Make a little time for you',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          completedToday
-                              ? 'You showed up for yourself this morning.'
-                              : 'A nourishing breakfast is a lovely way to begin.',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 18),
-                        BreakfastCheckInButton(
-                          isCompleted: completedToday,
-                          isSaving: _isSaving,
-                          onPressed: _toggleToday,
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: AppSpacing.xxl),
+                AppCard(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        completedToday
+                            ? 'Breakfast checked off!'
+                            : 'Make a little time for you',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: AppColors.deepGreen),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        completedToday
+                            ? 'You showed up for yourself this morning.'
+                            : 'A nourishing breakfast is a lovely way to begin.',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      BreakfastCheckInButton(
+                        isCompleted: completedToday,
+                        isSaving: _isSaving,
+                        onPressed: _toggleToday,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 Center(
                   child: Text(
                     'Your streak stays on this device.',

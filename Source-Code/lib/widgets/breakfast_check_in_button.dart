@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_button.dart';
+
 class BreakfastCheckInButton extends StatelessWidget {
   const BreakfastCheckInButton({
     super.key,
@@ -14,32 +16,11 @@ class BreakfastCheckInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 58,
-      child: FilledButton.icon(
-        onPressed: isSaving ? null : onPressed,
-        icon: isSaving
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(isCompleted ? Icons.undo_rounded : Icons.restaurant_rounded),
-        label: Text(
-          isSaving
-              ? 'Saving...'
-              : isCompleted
-              ? 'Undo today’s check-in'
-              : 'I had breakfast',
-        ),
-        style: FilledButton.styleFrom(
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-        ),
-      ),
+    return AppButton(
+      isLoading: isSaving,
+      icon: isCompleted ? Icons.undo_rounded : Icons.restaurant_rounded,
+      label: isCompleted ? 'Undo today’s check-in' : 'I had breakfast',
+      onPressed: onPressed,
     );
   }
 }

@@ -13,11 +13,11 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw "Git is required. Install Git for Windows and run this script again."
 }
 
-git config --global user.name $gitName
-if ($LASTEXITCODE -ne 0) { throw "Could not set the global Git user name." }
+git config --local user.name $gitName
+if ($LASTEXITCODE -ne 0) { throw "Could not set the repository Git user name." }
 
-git config --global user.email $gitEmail
-if ($LASTEXITCODE -ne 0) { throw "Could not set the global Git email." }
+git config --local user.email $gitEmail
+if ($LASTEXITCODE -ne 0) { throw "Could not set the repository Git email." }
 
 $gcm = Get-Command git-credential-manager -ErrorAction SilentlyContinue
 if (-not $gcm) {
