@@ -10,6 +10,9 @@ import 'package:breakfast_habit_streak/models/breakfast_habit.dart';
 import 'package:breakfast_habit_streak/models/daily_breakfast_record.dart';
 import 'package:breakfast_habit_streak/models/journal_entry.dart';
 import 'package:breakfast_habit_streak/models/user_preferences.dart';
+import 'package:breakfast_habit_streak/repositories/daily_breakfast_repository.dart';
+import 'package:breakfast_habit_streak/screens/home_screen.dart';
+import 'package:breakfast_habit_streak/services/breakfast_habit_service.dart';
 import 'package:breakfast_habit_streak/storage/app_repositories.dart';
 import 'package:breakfast_habit_streak/storage/hive_storage_service.dart';
 import 'package:breakfast_habit_streak/storage/legacy_breakfast_migrator.dart';
@@ -35,9 +38,11 @@ void main() {
   testWidgets(
     'Launch screen shows branding and navigates directly to home',
     (tester) async {
-      await repositories.preferences.save(
-        const UserPreferences(hasCompletedSetup: true),
-      );
+      await tester.runAsync(() async {
+        await repositories.preferences.save(
+          const UserPreferences(hasCompletedSetup: true),
+        );
+      });
 
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -55,6 +60,7 @@ void main() {
       expect(find.text('Register'), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
 
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
       expect(find.text('Breakfast\nHabit Streak'), findsOneWidget);
@@ -71,6 +77,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
       expect(find.text('Quick setup'), findsOneWidget);
@@ -101,6 +108,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextFormField), 'Alex');
@@ -133,19 +141,22 @@ void main() {
   testWidgets('Home screen saves breakfast check-ins and achievements', (
     tester,
   ) async {
-    await repositories.preferences.save(
-      const UserPreferences(
-        hasCompletedSetup: true,
-        displayName: 'Sam',
-        weeklyBreakfastGoal: 5,
-      ),
-    );
+    await tester.runAsync(() async {
+      await repositories.preferences.save(
+        const UserPreferences(
+          hasCompletedSetup: true,
+          displayName: 'Sam',
+          weeklyBreakfastGoal: 5,
+        ),
+      );
+    });
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Sam!'), findsOneWidget);
@@ -182,17 +193,55 @@ void main() {
     );
 
     // Simulate app restart and verify UI reflects persisted completion data.
-    await repositories.close();
-    storage = HiveStorageService(directory: directory.path);
-    repositories = await AppRepositories.open(storage);
+    await tester.runAsync(() async {
+      await repositories.close();
+      storage = HiveStorageService(directory: directory.path);
+      repositories = await AppRepositories.open(storage);
+    });
 
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
     expect(find.text('Breakfast checked off!'), findsOneWidget);
     expect(find.textContaining('Checked off at '), findsOneWidget);
     expect(find.text('Undo today’s check-in'), findsOneWidget);
     expect(find.text('1 day'), findsNWidgets(2));
+  });
+
+  testWidgets('Home screen shows retry action when saving check-in fails', (
+    tester,
+  ) async {
+    final failingRepo = _FailingOnceBreakfastRepository(
+      repositories.dailyBreakfast,
+    );
+    final service = BreakfastHabitService(
+      dailyBreakfast: failingRepo,
+      achievements: repositories.achievements,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          service: service,
+          preferencesRepository: repositories.preferences,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Mark as completed'));
+    await tester.tap(find.text('Mark as completed'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Breakfast checked off!'), findsNothing);
+    expect(find.text('Retry'), findsWidgets);
+
+    await tester.tap(find.text('Retry').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Breakfast checked off!'), findsOneWidget);
+    expect(find.textContaining('Checked off at '), findsOneWidget);
   });
 
   test('BreakfastHabit computes longest streak and completion stats', () {
@@ -214,15 +263,18 @@ void main() {
   testWidgets('Main tabs and secondary routes use the persistent shell', (
     tester,
   ) async {
-    await repositories.preferences.save(
-      const UserPreferences(hasCompletedSetup: true),
-    );
+    await tester.runAsync(() async {
+      await repositories.preferences.save(
+        const UserPreferences(hasCompletedSetup: true),
+      );
+    });
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Calendar'));
@@ -342,4 +394,30 @@ void main() {
       expect(preferences.containsKey('breakfast_completed_dates'), isFalse);
     },
   );
+}
+
+class _FailingOnceBreakfastRepository implements DailyBreakfastRepository {
+  _FailingOnceBreakfastRepository(this._inner);
+
+  final DailyBreakfastRepository _inner;
+  bool _failedOnce = false;
+
+  @override
+  Future<void> delete(String dateKey) => _inner.delete(dateKey);
+
+  @override
+  Future<List<DailyBreakfastRecord>> getAll() => _inner.getAll();
+
+  @override
+  Future<DailyBreakfastRecord?> getByDate(String dateKey) =>
+      _inner.getByDate(dateKey);
+
+  @override
+  Future<void> save(DailyBreakfastRecord record) async {
+    if (!_failedOnce) {
+      _failedOnce = true;
+      throw Exception('Disk write failed');
+    }
+    await _inner.save(record);
+  }
 }

@@ -30,6 +30,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<({BreakfastHabit habit, UserPreferences preferences})> _dashboard;
   bool _isSaving = false;
+  bool _showSuccessFeedback = false;
+  String? _saveError;
 
   @override
   void initState() {
@@ -52,23 +54,61 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _toggleToday(UserPreferences preferences) async {
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+      _showSuccessFeedback = false;
+    });
     try {
       final updatedHabit = await widget.service.toggleToday();
       if (!mounted) return;
+      final now = DateTime.now();
+      final isNowCompleted = updatedHabit.isCompletedOn(now);
+      final completedAt = updatedHabit.completedAtOn(now);
       setState(() {
         _dashboard = Future.value((
           habit: updatedHabit,
           preferences: preferences,
         ));
         _isSaving = false;
+        _showSuccessFeedback = isNowCompleted;
       });
+      if (isNowCompleted) {
+        final timeLabel = completedAt == null
+            ? null
+            : MaterialLocalizations.of(
+                context,
+              ).formatTimeOfDay(TimeOfDay.fromDateTime(completedAt));
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                timeLabel == null
+                    ? 'Breakfast marked as completed!'
+                    : 'Breakfast marked as completed at $timeLabel.',
+              ),
+            ),
+          );
+      }
     } on Exception catch (error) {
       if (!mounted) return;
-      setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save your check-in: $error')),
-      );
+      setState(() {
+        _isSaving = false;
+        _showSuccessFeedback = false;
+        _saveError = 'Could not save your check-in: $error';
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Could not save your check-in: $error'),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => _toggleToday(preferences),
+            ),
+          ),
+        );
     }
   }
 
@@ -247,6 +287,102 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.lg),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: ScaleTransition(
+                                    scale: Tween<double>(
+                                      begin: 0.92,
+                                      end: 1.0,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
+                                ),
+                            child: _showSuccessFeedback && completedToday
+                                ? Padding(
+                                    key: const ValueKey('success-banner'),
+                                    padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.md,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.md,
+                                        vertical: AppSpacing.sm,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.softGreen,
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadii.small,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: AppColors.green,
+                                            size: AppIconSizes.medium,
+                                          ),
+                                          const SizedBox(width: AppSpacing.sm),
+                                          Expanded(
+                                            child: Text(
+                                              completedTimeLabel == null
+                                                  ? 'Saved! Great start to your morning.'
+                                                  : 'Saved at $completedTimeLabel! Great start.',
+                                              style: textTheme.labelLarge
+                                                  ?.copyWith(
+                                                    color: AppColors.deepGreen,
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                          if (_saveError != null) ...[
+                            Container(
+                              margin: const EdgeInsets.only(
+                                bottom: AppSpacing.md,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.error.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.small,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline_rounded,
+                                    color: AppColors.error,
+                                    size: AppIconSizes.medium,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      _saveError!,
+                                      style: textTheme.bodySmall?.copyWith(
+                                        color: AppColors.error,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _isSaving
+                                        ? null
+                                        : () => _toggleToday(preferences),
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           BreakfastCheckInButton(
                             isCompleted: completedToday,
                             isSaving: _isSaving,
