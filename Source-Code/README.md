@@ -1,20 +1,36 @@
-# Source-Code/
+# Breakfast Habit Streak
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+A small Flutter app for checking off breakfast and building a daily streak. Check-ins
+are stored locally on the device; the starter app has no login, registration, or
+account screens.
+
+## Run
 
 ```powershell
-cd Source-Code
 flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
-flutter build apk --release
+flutter run
 ```
 
-## Starting a new project here
+Android, iOS, and web platform folders are included. Building for iOS requires
+macOS and Xcode.
 
-If this folder is empty, scaffold the app in place:
+## Structure
+
+```text
+lib/
+├── core/       # App theme and shared setup
+├── models/     # Breakfast habit data
+├── screens/    # App screens
+├── services/   # Habit operations
+├── storage/    # Local persistence
+├── utils/      # Date helpers
+└── widgets/    # Reusable UI components
+```
+
+## Checks
 
 ```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
+flutter analyze
+flutter test
 ```
 
