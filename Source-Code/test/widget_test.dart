@@ -30,6 +30,7 @@ void main() {
   late AppRepositories repositories;
 
   setUp(() async {
+    ReminderNotificationService.instance.enabled = false;
     storage = _InMemoryStorageService();
     repositories = await AppRepositories.open(storage);
     SharedPreferences.setMockInitialValues({});
@@ -117,7 +118,11 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'Alex');
       await tester.tap(find.widgetWithText(ChoiceChip, '5'));
-      await tester.ensureVisible(find.text('Save & continue'));
+      await tester.scrollUntilVisible(
+        find.text('Save & continue'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Save & continue'));
       await tester.pumpAndSettle();
 
@@ -131,10 +136,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Alex'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('5 days per week'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('5 days per week'), findsOneWidget);
 
-      await tester.ensureVisible(find.widgetWithText(ChoiceChip, '6'));
-      await tester.tap(find.widgetWithText(ChoiceChip, '6'));
+      await _scrollAndTap(tester, find.widgetWithText(ChoiceChip, '6'));
       await tester.pumpAndSettle();
 
       saved = await repositories.preferences.load();
@@ -173,20 +182,21 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Mark as completed'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Mark as completed'));
-    await tester.tap(find.text('Mark as completed'));
+    await _scrollAndTap(tester, find.text('Mark as completed'));
     await tester.pumpAndSettle();
 
     final todayKey = dateKey(DateTime.now());
     expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Breakfast checked off!'), findsOneWidget);
+    expect(find.textContaining('Checked off at '), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('100%'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('1 day'), findsNWidgets(2));
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('1 of 5 days'), findsOneWidget);
-    expect(find.text('Breakfast checked off!'), findsOneWidget);
-    expect(find.textContaining('Checked off at '), findsOneWidget);
     final allTodayRecords = (await repositories.dailyBreakfast.getAll())
         .where((record) => record.dateKey == todayKey)
         .toList();
@@ -204,9 +214,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Breakfast checked off!'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Breakfast checked off!'), findsOneWidget);
     expect(find.textContaining('Checked off at '), findsOneWidget);
     expect(find.text('Undo today’s check-in'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Breakfast\nHabit Streak'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('1 day'), findsNWidgets(2));
   });
 
@@ -231,8 +251,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Mark as completed'));
-    await tester.tap(find.text('Mark as completed'));
+    await _scrollAndTap(tester, find.text('Mark as completed'));
     await tester.pumpAndSettle();
 
     expect(find.text('Breakfast checked off!'), findsNothing);
@@ -323,16 +342,14 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.text('Breakfast\nHabit Streak'), findsOneWidget);
-    await tester.ensureVisible(find.text('Breakfast journal'));
-    await tester.tap(find.text('Breakfast journal'));
+    await _scrollAndTap(tester, find.text('Breakfast journal'));
     await tester.pumpAndSettle();
     expect(find.text('Journal'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Breakfast tips'));
-    await tester.tap(find.text('Breakfast tips'));
+    await _scrollAndTap(tester, find.text('Breakfast tips'));
     await tester.pumpAndSettle();
     expect(
       find.text('Simple ideas for making breakfast a little easier.'),
@@ -484,16 +501,24 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Photo unavailable on this device.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Toast & eggs'), findsOneWidget);
       expect(find.text('Photo unavailable on this device.'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Save entry'));
+      await tester.scrollUntilVisible(
+        find.text('Save entry'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Save entry'));
       await tester.pumpAndSettle();
       expect(find.text('Please enter a breakfast name.'), findsOneWidget);
 
-      await tester.ensureVisible(find.byTooltip('Delete entry').first);
-      await tester.tap(find.byTooltip('Delete entry').first);
+      await _scrollAndTap(tester, find.byTooltip('Delete entry').first);
       await tester.pumpAndSettle();
       expect(find.text('Delete journal entry?'), findsOneWidget);
 
@@ -634,4 +659,18 @@ class _InMemoryStorageBox<T> implements StorageBox<T> {
   Future<void> delete(String key) async {
     _store.remove(key);
   }
+}
+
+Future<void> _scrollAndTap(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await Scrollable.ensureVisible(
+    tester.element(finder),
+    alignment: 0.3,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
 }

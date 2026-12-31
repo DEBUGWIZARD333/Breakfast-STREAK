@@ -62,8 +62,8 @@ class JournalPhotoStorage {
   Future<void> deletePhoto(String? path) async {
     if (path == null || path.isEmpty) return;
     final file = File(path);
-    if (await file.exists()) {
-      await file.delete();
+    if (file.existsSync()) {
+      file.deleteSync();
     }
   }
 }

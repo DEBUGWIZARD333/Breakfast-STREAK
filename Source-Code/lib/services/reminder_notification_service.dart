@@ -24,9 +24,10 @@ class ReminderNotificationService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  bool enabled = true;
 
   Future<void> initialize() async {
-    if (_initialized || kIsWeb) return;
+    if (_initialized || kIsWeb || !enabled) return;
 
     tzdata.initializeTimeZones();
     await refreshTimeZone();
@@ -66,7 +67,7 @@ class ReminderNotificationService {
   }
 
   Future<bool> requestPermissions() async {
-    if (kIsWeb) return false;
+    if (kIsWeb || !enabled) return false;
     await initialize();
 
     final android = _plugin
@@ -107,7 +108,7 @@ class ReminderNotificationService {
   }
 
   Future<void> cancelAll() async {
-    if (!_initialized || kIsWeb) return;
+    if (!_initialized || kIsWeb || !enabled) return;
     for (var weekday = 1; weekday <= 7; weekday++) {
       await _plugin.cancel(id: _baseNotificationId + weekday);
     }
@@ -117,7 +118,7 @@ class ReminderNotificationService {
     UserPreferences preferences, {
     NotificationHistoryRepository? history,
   }) async {
-    if (kIsWeb) return;
+    if (kIsWeb || !enabled) return;
     await initialize();
     await refreshTimeZone();
     await cancelAll();
@@ -234,7 +235,7 @@ class ReminderNotificationService {
     );
     if (alreadySentMotivationalToday) return;
 
-    if (!kIsWeb) {
+    if (!kIsWeb && enabled) {
       await initialize();
       const details = NotificationDetails(
         android: AndroidNotificationDetails(

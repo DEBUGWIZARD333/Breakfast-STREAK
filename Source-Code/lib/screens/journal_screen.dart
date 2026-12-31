@@ -676,32 +676,41 @@ class _JournalScreenState extends State<JournalScreen> {
                                 Text(entry.text, style: textTheme.bodyMedium),
                                 if (entry.photoPath != null) ...[
                                   const SizedBox(height: AppSpacing.md),
-                                  GestureDetector(
-                                    onTap: () => _showImagePreview(
-                                      entry.photoPath!,
-                                      title,
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadii.small,
+                                  if (File(entry.photoPath!).existsSync())
+                                    GestureDetector(
+                                      onTap: () => _showImagePreview(
+                                        entry.photoPath!,
+                                        title,
                                       ),
-                                      child: Image.file(
-                                        File(entry.photoPath!),
-                                        height: 180,
-                                        width: double.infinity,
-                                        fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                Text(
-                                                  'Photo unavailable on this device.',
-                                                  style: textTheme.bodySmall
-                                                      ?.copyWith(
-                                                        color: AppColors.muted,
-                                                      ),
-                                                ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadii.small,
+                                        ),
+                                        child: Image.file(
+                                          File(entry.photoPath!),
+                                          height: 180,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) =>
+                                                  Text(
+                                                    'Photo unavailable on this device.',
+                                                    style: textTheme.bodySmall
+                                                        ?.copyWith(
+                                                          color:
+                                                              AppColors.muted,
+                                                        ),
+                                                  ),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    Text(
+                                      'Photo unavailable on this device.',
+                                      style: textTheme.bodySmall?.copyWith(
+                                        color: AppColors.muted,
                                       ),
                                     ),
-                                  ),
                                 ],
                               ],
                             ),
