@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.breakfast_habit_streak"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
