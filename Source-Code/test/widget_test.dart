@@ -31,6 +31,32 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  testWidgets(
+    'Launch screen shows branding and navigates directly to home',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
+      await tester.pump();
+
+      expect(find.byIcon(Icons.wb_sunny_rounded), findsOneWidget);
+      expect(find.text('Breakfast Habit Streak'), findsOneWidget);
+      expect(find.text('Build morning healthy habits'), findsOneWidget);
+      expect(find.text('Log in'), findsNothing);
+      expect(find.text('Sign in'), findsNothing);
+      expect(find.text('Register'), findsNothing);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Breakfast\nHabit Streak'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    },
+  );
+
   testWidgets('Home screen saves breakfast check-ins and achievements', (
     tester,
   ) async {

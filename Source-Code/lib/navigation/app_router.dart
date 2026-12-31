@@ -4,6 +4,7 @@ import '../screens/calendar_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/insights_screen.dart';
 import '../screens/journal_screen.dart';
+import '../screens/launch_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/tips_screen.dart';
 import '../services/breakfast_habit_service.dart';
@@ -18,8 +19,17 @@ GoRouter createAppRouter(AppRepositories repositories) {
   );
 
   return GoRouter(
-    initialLocation: '/home',
+    initialLocation: '/launch',
     routes: [
+      GoRoute(
+        path: '/launch',
+        name: AppRouteNames.launch,
+        builder: (context, state) => LaunchScreen(
+          initialize: () async {
+            await service.load();
+          },
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppNavigationShell(navigationShell: navigationShell);
