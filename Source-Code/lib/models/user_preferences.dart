@@ -8,6 +8,8 @@ class UserPreferences {
     this.displayName,
     this.weeklyBreakfastGoal,
     this.hasCompletedSetup = false,
+    this.joinedAt,
+    this.themeMode = 'light',
   });
 
   static const List<int> allWeekdays = [1, 2, 3, 4, 5, 6, 7];
@@ -20,6 +22,8 @@ class UserPreferences {
   final String? displayName;
   final int? weeklyBreakfastGoal;
   final bool hasCompletedSetup;
+  final DateTime? joinedAt;
+  final String themeMode;
 
   UserPreferences copyWith({
     bool? breakfastReminderEnabled,
@@ -32,6 +36,8 @@ class UserPreferences {
     int? weeklyBreakfastGoal,
     bool clearWeeklyBreakfastGoal = false,
     bool? hasCompletedSetup,
+    DateTime? joinedAt,
+    String? themeMode,
   }) {
     return UserPreferences(
       breakfastReminderEnabled:
@@ -46,6 +52,8 @@ class UserPreferences {
           ? null
           : (weeklyBreakfastGoal ?? this.weeklyBreakfastGoal),
       hasCompletedSetup: hasCompletedSetup ?? this.hasCompletedSetup,
+      joinedAt: joinedAt ?? this.joinedAt,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 }

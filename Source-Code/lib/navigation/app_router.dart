@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode, ValueChanged;
 
 import '../screens/activity_history_screen.dart';
 import '../screens/calendar_screen.dart';
@@ -15,7 +16,10 @@ import '../storage/app_repositories.dart';
 import 'app_navigation_shell.dart';
 import 'app_route_names.dart';
 
-GoRouter createAppRouter(AppRepositories repositories) {
+GoRouter createAppRouter(
+  AppRepositories repositories, {
+  ValueChanged<ThemeMode>? onThemeModeChanged,
+}) {
   final service = BreakfastHabitService(
     dailyBreakfast: repositories.dailyBreakfast,
     achievements: repositories.achievements,
@@ -113,8 +117,10 @@ GoRouter createAppRouter(AppRepositories repositories) {
                 name: AppRouteNames.settings,
                 builder: (context, state) => SettingsScreen(
                   repository: repositories.preferences,
+                  habitService: service,
                   notificationHistoryRepository:
                       repositories.notificationHistory,
+                  onThemeModeChanged: onThemeModeChanged,
                 ),
                 routes: [
                   GoRoute(

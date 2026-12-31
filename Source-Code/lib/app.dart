@@ -14,7 +14,36 @@ class BreakfastHabitApp extends StatefulWidget {
 }
 
 class _BreakfastHabitAppState extends State<BreakfastHabitApp> {
-  late final _router = createAppRouter(widget.repositories);
+  ThemeMode _themeMode = ThemeMode.light;
+  late final _router = createAppRouter(
+    widget.repositories,
+    onThemeModeChanged: _setThemeMode,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThemeMode();
+  }
+
+  Future<void> _loadThemeMode() async {
+    final preferences = await widget.repositories.preferences.load();
+    if (!mounted) return;
+    _setThemeMode(_parseThemeMode(preferences.themeMode));
+  }
+
+  void _setThemeMode(ThemeMode mode) {
+    if (_themeMode == mode) return;
+    setState(() {
+      _themeMode = mode;
+    });
+  }
+
+  static ThemeMode _parseThemeMode(String value) => switch (value) {
+    'dark' => ThemeMode.dark,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.light,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +51,8 @@ class _BreakfastHabitAppState extends State<BreakfastHabitApp> {
       title: 'Breakfast Habit Streak',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: _themeMode,
       routerConfig: _router,
     );
   }

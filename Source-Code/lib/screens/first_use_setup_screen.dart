@@ -47,8 +47,9 @@ class _FirstUseSetupScreenState extends State<FirstUseSetupScreen> {
     try {
       final existing = await widget.repository.load();
       final trimmedName = _nameController.text.trim();
+      final joinedAt = existing.joinedAt ?? DateTime.now();
       final updated = skipped
-          ? existing.copyWith(hasCompletedSetup: true)
+          ? existing.copyWith(hasCompletedSetup: true, joinedAt: joinedAt)
           : UserPreferences(
               displayName: trimmedName.isEmpty ? null : trimmedName,
               breakfastReminderEnabled: _reminderTime != null,
@@ -56,6 +57,8 @@ class _FirstUseSetupScreenState extends State<FirstUseSetupScreen> {
               reminderMinute: _reminderTime?.minute ?? existing.reminderMinute,
               weeklyBreakfastGoal: _weeklyGoal,
               hasCompletedSetup: true,
+              joinedAt: joinedAt,
+              themeMode: existing.themeMode,
             );
       await widget.repository.save(updated);
       if (updated.breakfastReminderEnabled) {

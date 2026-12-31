@@ -102,13 +102,17 @@ class UserPreferencesAdapter extends TypeAdapter<UserPreferences> {
       reminderDays: (fields[6] as List?)?.cast<int>() ??
           UserPreferences.allWeekdays,
       motivationalRemindersEnabled: fields[7] as bool? ?? false,
+      joinedAt: fields[8] is String
+          ? DateTime.tryParse(fields[8] as String)
+          : null,
+      themeMode: fields[9] as String? ?? 'light',
     );
   }
 
   @override
   void write(BinaryWriter writer, UserPreferences preferences) {
     writer
-      ..writeByte(8)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(preferences.breakfastReminderEnabled)
       ..writeByte(1)
@@ -124,7 +128,11 @@ class UserPreferencesAdapter extends TypeAdapter<UserPreferences> {
       ..writeByte(6)
       ..write(preferences.reminderDays)
       ..writeByte(7)
-      ..write(preferences.motivationalRemindersEnabled);
+      ..write(preferences.motivationalRemindersEnabled)
+      ..writeByte(8)
+      ..write(preferences.joinedAt?.toIso8601String())
+      ..writeByte(9)
+      ..write(preferences.themeMode);
   }
 }
 
