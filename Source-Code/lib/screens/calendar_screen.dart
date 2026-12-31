@@ -5,6 +5,7 @@ import '../models/breakfast_habit.dart';
 import '../services/breakfast_habit_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_page.dart';
+import '../widgets/breakfast_status_badge.dart';
 import '../widgets/week_progress_row.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -51,8 +52,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     Text('Could not load your calendar: ${snapshot.error}')
                   else if (!snapshot.hasData)
                     const Center(child: CircularProgressIndicator())
-                  else
+                  else ...[
                     WeekProgressRow(habit: snapshot.data!, today: today),
+                    const SizedBox(height: AppSpacing.lg),
+                    const BreakfastStatusLegend(),
+                  ],
                 ],
               ),
             ),

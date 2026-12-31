@@ -16,33 +16,30 @@ import 'package:breakfast_habit_streak/services/breakfast_habit_service.dart';
 import 'package:breakfast_habit_streak/storage/app_repositories.dart';
 import 'package:breakfast_habit_streak/storage/hive_storage_service.dart';
 import 'package:breakfast_habit_streak/storage/legacy_breakfast_migrator.dart';
+import 'package:breakfast_habit_streak/storage/storage_box.dart';
+import 'package:breakfast_habit_streak/storage/storage_service.dart';
 import 'package:breakfast_habit_streak/utils/date_utils.dart';
 
 void main() {
-  late Directory directory;
-  late HiveStorageService storage;
+  late _InMemoryStorageService storage;
   late AppRepositories repositories;
 
   setUp(() async {
-    directory = await Directory.systemTemp.createTemp('breakfast_habit_test_');
-    storage = HiveStorageService(directory: directory.path);
+    storage = _InMemoryStorageService();
     repositories = await AppRepositories.open(storage);
     SharedPreferences.setMockInitialValues({});
   });
 
   tearDown(() async {
     await repositories.close();
-    await directory.delete(recursive: true);
   });
 
   testWidgets(
     'Launch screen shows branding and navigates directly to home',
     (tester) async {
-      await tester.runAsync(() async {
-        await repositories.preferences.save(
-          const UserPreferences(hasCompletedSetup: true),
-        );
-      });
+      await repositories.preferences.save(
+        const UserPreferences(hasCompletedSetup: true),
+      );
 
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -141,15 +138,13 @@ void main() {
   testWidgets('Home screen saves breakfast check-ins and achievements', (
     tester,
   ) async {
-    await tester.runAsync(() async {
-      await repositories.preferences.save(
-        const UserPreferences(
-          hasCompletedSetup: true,
-          displayName: 'Sam',
-          weeklyBreakfastGoal: 5,
-        ),
-      );
-    });
+    await repositories.preferences.save(
+      const UserPreferences(
+        hasCompletedSetup: true,
+        displayName: 'Sam',
+        weeklyBreakfastGoal: 5,
+      ),
+    );
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -170,6 +165,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Pending'), findsOneWidget);
     expect(find.text('Mark as completed'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Mark as completed'));
@@ -177,6 +173,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final todayKey = dateKey(DateTime.now());
+    expect(find.text('Completed'), findsOneWidget);
     expect(find.text('1 day'), findsNWidgets(2));
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('1 of 5 days'), findsOneWidget);
@@ -187,17 +184,12 @@ void main() {
         .toList();
     expect(allTodayRecords.length, 1);
     expect(allTodayRecords.single.completed, isTrue);
-    expect(
-      (await repositories.achievements.getAll()).single.id,
-      'first_breakfast',
-    );
+    final unlocked = await repositories.achievements.getAll();
+    expect(unlocked.single.id, 'first_breakfast');
 
     // Simulate app restart and verify UI reflects persisted completion data.
-    await tester.runAsync(() async {
-      await repositories.close();
-      storage = HiveStorageService(directory: directory.path);
-      repositories = await AppRepositories.open(storage);
-    });
+    await repositories.close();
+    repositories = await AppRepositories.open(storage);
 
     await tester.pumpWidget(BreakfastHabitApp(repositories: repositories));
     await tester.pump(const Duration(milliseconds: 700));
@@ -258,16 +250,33 @@ void main() {
     expect(habit.longestStreak(), 3);
     expect(habit.weeklyCompletedCount(today), 3);
     expect(habit.completionPercentage(today), 83);
+
+    expect(
+      habit.statusOn(DateTime(2026, 12, 31), today),
+      BreakfastDayStatus.completed,
+    );
+    expect(
+      habit.statusOn(DateTime(2026, 12, 29), today),
+      BreakfastDayStatus.missed,
+    );
+
+    final pendingHabit = BreakfastHabit(['2026-12-30']);
+    expect(
+      pendingHabit.statusOn(today, today),
+      BreakfastDayStatus.pending,
+    );
+    expect(
+      pendingHabit.statusOn(DateTime(2027, 1, 1), today),
+      BreakfastDayStatus.pending,
+    );
   });
 
   testWidgets('Main tabs and secondary routes use the persistent shell', (
     tester,
   ) async {
-    await tester.runAsync(() async {
-      await repositories.preferences.save(
-        const UserPreferences(hasCompletedSetup: true),
-      );
-    });
+    await repositories.preferences.save(
+      const UserPreferences(hasCompletedSetup: true),
+    );
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -322,15 +331,23 @@ void main() {
   test(
     'Records, journal, preferences, and achievements survive restart',
     () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'breakfast_habit_hive_test_',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+
+      var hiveRepos = await AppRepositories.open(
+        HiveStorageService(directory: directory.path),
+      );
       final savedAt = DateTime.utc(2026, 12, 31, 7);
-      await repositories.dailyBreakfast.save(
+      await hiveRepos.dailyBreakfast.save(
         DailyBreakfastRecord(
           dateKey: '2026-12-31',
           completed: true,
           updatedAt: savedAt,
         ),
       );
-      await repositories.journal.save(
+      await hiveRepos.journal.save(
         JournalEntry(
           id: 'entry-1',
           dateKey: '2026-12-31',
@@ -339,14 +356,17 @@ void main() {
           updatedAt: savedAt,
         ),
       );
-      await repositories.preferences.save(
+      await hiveRepos.preferences.save(
         const UserPreferences(
           breakfastReminderEnabled: true,
           reminderHour: 7,
           reminderMinute: 30,
+          displayName: 'Alex',
+          weeklyBreakfastGoal: 5,
+          hasCompletedSetup: true,
         ),
       );
-      await repositories.achievements.unlock(
+      await hiveRepos.achievements.unlock(
         Achievement(
           id: 'first_breakfast',
           title: 'First breakfast',
@@ -355,21 +375,24 @@ void main() {
         ),
       );
 
-      await repositories.close();
-      storage = HiveStorageService(directory: directory.path);
-      repositories = await AppRepositories.open(storage);
+      await hiveRepos.close();
+      hiveRepos = await AppRepositories.open(
+        HiveStorageService(directory: directory.path),
+      );
+      addTearDown(hiveRepos.close);
 
       expect(
-        (await repositories.dailyBreakfast.getByDate('2026-12-31'))?.updatedAt,
+        (await hiveRepos.dailyBreakfast.getByDate('2026-12-31'))?.updatedAt,
         savedAt,
       );
-      expect((await repositories.journal.getById('entry-1'))?.text, isNotNull);
+      expect((await hiveRepos.journal.getById('entry-1'))?.text, isNotNull);
+      final loadedPrefs = await hiveRepos.preferences.load();
+      expect(loadedPrefs.breakfastReminderEnabled, isTrue);
+      expect(loadedPrefs.displayName, 'Alex');
+      expect(loadedPrefs.weeklyBreakfastGoal, 5);
+      expect(loadedPrefs.hasCompletedSetup, isTrue);
       expect(
-        (await repositories.preferences.load()).breakfastReminderEnabled,
-        isTrue,
-      );
-      expect(
-        (await repositories.achievements.getById('first_breakfast'))?.title,
+        (await hiveRepos.achievements.getById('first_breakfast'))?.title,
         'First breakfast',
       );
     },
@@ -419,5 +442,43 @@ class _FailingOnceBreakfastRepository implements DailyBreakfastRepository {
       throw Exception('Disk write failed');
     }
     await _inner.save(record);
+  }
+}
+
+class _InMemoryStorageService implements StorageService {
+  final Map<String, Map<String, Object?>> _boxes = {};
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<StorageBox<T>> openBox<T>(String name) async {
+    final store = _boxes.putIfAbsent(name, () => <String, Object?>{});
+    return _InMemoryStorageBox<T>(store);
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+class _InMemoryStorageBox<T> implements StorageBox<T> {
+  _InMemoryStorageBox(this._store);
+
+  final Map<String, Object?> _store;
+
+  @override
+  T? get(String key) => _store[key] as T?;
+
+  @override
+  List<T> getAll() => _store.values.cast<T>().toList();
+
+  @override
+  Future<void> put(String key, T value) async {
+    _store[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _store.remove(key);
   }
 }

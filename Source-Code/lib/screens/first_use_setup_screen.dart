@@ -5,6 +5,7 @@ import '../core/design_tokens.dart';
 import '../models/user_preferences.dart';
 import '../navigation/app_route_names.dart';
 import '../repositories/preferences_repository.dart';
+import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_text_field.dart';
 
@@ -88,10 +89,12 @@ class _FirstUseSetupScreenState extends State<FirstUseSetupScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Quick setup',
-                  style: textTheme.headlineMedium?.copyWith(
-                    color: AppColors.deepGreen,
+                Expanded(
+                  child: Text(
+                    'Quick setup',
+                    style: textTheme.headlineMedium?.copyWith(
+                      color: AppColors.deepGreen,
+                    ),
                   ),
                 ),
                 TextButton(
@@ -131,21 +134,26 @@ class _FirstUseSetupScreenState extends State<FirstUseSetupScreen> {
             const SizedBox(height: AppSpacing.lg),
             AppCard(
               padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(
-                  Icons.access_time_rounded,
-                  color: AppColors.green,
+              child: Material(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(AppRadii.large),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.access_time_rounded,
+                    color: AppColors.green,
+                  ),
+                  title: const Text('Preferred breakfast reminder time'),
+                  subtitle: Text('Optional • $reminderLabel'),
+                  trailing: _reminderTime == null
+                      ? const Icon(Icons.chevron_right_rounded)
+                      : IconButton(
+                          tooltip: 'Clear reminder time',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(() => _reminderTime = null),
+                        ),
+                  onTap: _pickReminderTime,
                 ),
-                title: const Text('Preferred breakfast reminder time'),
-                subtitle: Text('Optional • $reminderLabel'),
-                trailing: _reminderTime == null
-                    ? const Icon(Icons.chevron_right_rounded)
-                    : IconButton(
-                        tooltip: 'Clear reminder time',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => setState(() => _reminderTime = null),
-                      ),
-                onTap: _pickReminderTime,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -189,11 +197,10 @@ class _FirstUseSetupScreenState extends State<FirstUseSetupScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),
-            FilledButton(
-              onPressed: _isSaving
-                  ? null
-                  : () => _saveAndContinue(skipped: false),
-              child: const Text('Save & continue'),
+            AppButton(
+              isLoading: _isSaving,
+              label: 'Save & continue',
+              onPressed: () => _saveAndContinue(skipped: false),
             ),
             const SizedBox(height: AppSpacing.sm),
             TextButton(

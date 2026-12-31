@@ -9,6 +9,7 @@ import '../repositories/preferences_repository.dart';
 import '../services/breakfast_habit_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/breakfast_check_in_button.dart';
+import '../widgets/breakfast_status_badge.dart';
 import '../widgets/metric_stat_card.dart';
 import '../widgets/streak_summary_card.dart';
 import '../widgets/week_progress_row.dart';
@@ -245,12 +246,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'This week',
-                          style: textTheme.titleLarge?.copyWith(
-                            color: AppColors.deepGreen,
+                        Expanded(
+                          child: Text(
+                            'This week',
+                            style: textTheme.titleLarge?.copyWith(
+                              color: AppColors.deepGreen,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         Text(
                           '$weeklyCount of $weeklyTarget days',
                           style: textTheme.labelLarge?.copyWith(
@@ -267,13 +271,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            completedToday
-                                ? 'Breakfast checked off!'
-                                : 'Make a little time for you',
-                            style: textTheme.titleMedium?.copyWith(
-                              color: AppColors.deepGreen,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  completedToday
+                                      ? 'Breakfast checked off!'
+                                      : 'Make a little time for you',
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: AppColors.deepGreen,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              BreakfastStatusBadge(
+                                status: habit.statusOn(now, now),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(

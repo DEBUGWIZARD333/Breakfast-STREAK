@@ -29,7 +29,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await widget.repository.save(updated);
       if (!mounted) return;
-      setState(() => _preferences = Future.value(updated));
+      setState(() {
+        _preferences = Future.value(updated);
+      });
     } on Exception catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -119,19 +121,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children.addAll([
             AppCard(
               padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(
-                  Icons.person_outline_rounded,
-                  color: AppColors.green,
+              child: Material(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(AppRadii.large),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.person_outline_rounded,
+                    color: AppColors.green,
+                  ),
+                  title: const Text('Display name'),
+                  subtitle: Text(
+                    displayName == null || displayName.isEmpty
+                        ? 'Not set'
+                        : displayName,
+                  ),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _editDisplayName(preferences),
                 ),
-                title: const Text('Display name'),
-                subtitle: Text(
-                  displayName == null || displayName.isEmpty
-                      ? 'Not set'
-                      : displayName,
-                ),
-                trailing: const Icon(Icons.edit_outlined),
-                onTap: () => _editDisplayName(preferences),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
