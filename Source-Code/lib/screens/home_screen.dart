@@ -424,6 +424,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             const Divider(height: 1, indent: 56),
                             ListTile(
+                              leading: const Icon(Icons.history_rounded),
+                              title: const Text('Activity history'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () =>
+                                  context.pushNamed(AppRouteNames.history),
+                            ),
+                            const Divider(height: 1, indent: 56),
+                            ListTile(
                               leading: const Icon(
                                 Icons.lightbulb_outline_rounded,
                               ),

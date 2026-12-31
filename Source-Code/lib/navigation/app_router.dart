@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../screens/activity_history_screen.dart';
 import '../screens/calendar_screen.dart';
 import '../screens/first_use_setup_screen.dart';
 import '../screens/home_screen.dart';
@@ -61,6 +62,14 @@ GoRouter createAppRouter(AppRepositories repositories) {
                     name: AppRouteNames.journal,
                     builder: (context, state) =>
                         JournalScreen(repository: repositories.journal),
+                  ),
+                  GoRoute(
+                    path: 'history',
+                    name: AppRouteNames.history,
+                    builder: (context, state) => ActivityHistoryScreen(
+                      dailyBreakfastRepository: repositories.dailyBreakfast,
+                      journalRepository: repositories.journal,
+                    ),
                   ),
                   GoRoute(
                     path: 'tips',
